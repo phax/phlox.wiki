@@ -133,7 +133,7 @@ Renders a `PhloxInvoice` to HTML5.
 
 - `HtmlInvoiceWriter implements IInvoiceWriter<String>` (with overloads that return `HCHtml` or stream to an `OutputStream`).
 - Section renderer classes (`HeaderSectionRenderer`, `PartiesSectionRenderer`, `LinesSectionRenderer`, ...) used when no template is set on the context.
-- `HtmlTemplateEmitter` — walks the CommonMark tree of a `PhloxTemplateAst` and produces an `HCHtml` document (same head, stylesheet, watermarks and page wrapper as the built-in writer, shared via the package-private `HtmlDocumentSupport`). Used by `HtmlInvoiceWriter` when `HtmlRenderContext.getTemplate() != null`.
+- `HtmlTemplateEmitter` — walks the CommonMark tree of a `PhloxTemplateAst` and produces an `HCHtml` document (head, stylesheet, watermarks and page wrapper come from the package-private `HtmlDocumentSupport`). Used by `HtmlInvoiceWriter`.
 - A default CSS stylesheet, loaded from a classpath resource.
 
 **Dependencies:** `phlox-api`, `phlox-template`, `com.helger.photon:ph-oton-html`.

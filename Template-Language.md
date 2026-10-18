@@ -74,7 +74,7 @@ The same file renders to HTML (semantic `<h1>`, `<h2>`, `<table>`, `<strong>`, `
 | `commonmark-java` parses block structure (headings, lists, blockquote, fenced code, tables) | Block-level AST is shared; emitters diverge only on the output API call. |
 | CommonMark does **not** define inline color, underline, font size, or background | These are intentionally absent from the template grammar. Block-level color comes from a per-block attribute syntax (see "Block attributes"); document-wide colors come from `HtmlRenderContext.setCustomStylesheet(...)` / `PdfRenderContext` font setters. |
 | Tables can't nest paragraphs of arbitrary block content | GFM tables are single-line cells with inline-only content — matches what `PLTable` supports natively. |
-| Templates must not leak BT-empty placeholders | The Mustache adapter respects `IncludeEmptySections` / `AnnotateBtIDs` — same rules as the built-in writers. |
+| Templates must not leak BT-empty placeholders | Empty placeholders disappear; `{{?BT-X}}` sections drop whole blocks (see below). |
 
 ## Syntax overview
 
@@ -132,7 +132,7 @@ Every EN 16931 BT and BG defined in [[Domain Model]] is addressable.
 | `BigDecimal` amount BTs | `PhloxFormat.amount(val, BT-5 currency, locale)` | currency taken from BT-5 |
 | `BigDecimal` percentage BTs | `PhloxFormat.percent(val, locale)` | two decimals + `%` |
 | Code BTs (UNTDID 1001, 5305, etc.) | `PhloxFormat.codeListLabel(listName, code, locale)` | list inferred from BT |
-| `PhloxIdentifier` | scheme-prefixed if BT-X-1 set, otherwise the value | as in built-in writers |
+| `PhloxIdentifier` | scheme-prefixed if BT-X-1 set, otherwise the value | as in the default template |
 | `ICommonsList<…>` | only valid inside a loop block | error otherwise |
 
 ### Path syntax
@@ -171,17 +171,13 @@ All BGs and BTs of EN 16931:2026 (BG-33 to BG-39, BT-166 to BT-220) resolve like
 
 ### Labels
 
-`{{label:BT-1}}` returns the localized label for the BT, resolved through `IPhloxLabelResolver` exactly like the built-in writers. `{{label:BG-4}}` works the same way for BGs. `{{label:section.parties.title}}` reads an arbitrary key from the resource bundle, so templates can use the same translation file as the rest of the library.
+`{{label:BT-1}}` returns the localized label for the BT, resolved through `IPhloxLabelResolver`. `{{label:BG-4}}` works the same way for BGs. `{{label:section.parties.title}}` reads an arbitrary key from the resource bundle, so templates can use the same translation file as the rest of the library.
 
 ### Missing values
 
 A BT may be `null`, an empty `String`, or — for lists — empty. By default the placeholder renders as the empty string and surrounding whitespace is preserved.
 
-| `RenderContext` flag | Behavior |
-|---|---|
-| `IncludeEmptySections=false` (default) | Empty placeholders disappear; CommonMark then collapses empty paragraphs and rows during AST construction. |
-| `IncludeEmptySections=true` | Empty values render as `—`; lines and rows are preserved. |
-| `AnnotateBtIDs=true` | Every placeholder's output is suffixed with `[BT-1]` for debugging — same convention as the built-in writers. |
+Empty placeholders disappear; CommonMark then collapses empty paragraphs during AST construction. Use `{{?BT-X}}…{{/BT-X}}` to drop a whole line, row or block when a value is missing.
 
 ## Sections and loops
 
@@ -328,7 +324,7 @@ Per [[Output Writers]], **writers never fetch external resources**. Only these s
 
 ## Defaults
 
-A built-in default template reproduces the layout described in [[Output Writers]] section-for-section. Callers don't have to write a template to get a usable invoice — they only set one when they want to override layout. The default template ships as a single language-independent resource under `phlox-template/src/main/resources/templates/default.ptpl` and is loaded if no other template is set on the context. All localized strings inside it route through `{{label:...}}` placeholders, so new languages are added by dropping in a new `phlox-labels_<lang>.properties` file in `phlox-api` — never a new template. See [[Localization]] for the resource-bundle layout.
+The default template (`default.ptpl`) produces the layout described in [[Output Writers]]. Callers don't have to write a template to get a usable invoice — they only set one when they want to override layout. The default template ships as a single language-independent resource under `phlox-template/src/main/resources/templates/default.ptpl` and is loaded if no other template is set on the context. All localized strings inside it route through `{{label:...}}` placeholders, so new languages are added by dropping in a new `phlox-labels_<lang>.properties` file in `phlox-api` — never a new template. See [[Localization]] for the resource-bundle layout.
 
 ## Integration
 

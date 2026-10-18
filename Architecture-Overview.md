@@ -98,4 +98,4 @@ new PdfInvoiceWriter ().writeTo (aModel, aPdfCtx, aOutputStream);
 
 Each step is independent. A caller that only needs HTML never pulls `ph-pdf-layout` (or `PdfRenderContext`) onto its classpath, because `phlox-pdf` is in a separate module.
 
-Both writers honour `RenderContext.setTemplate(IPhloxTemplate)` for custom layouts. When unset, each writer uses its built-in section grammar from [[Output Writers]]; when set, both walk the same parsed template AST. See [[Template Language]] for the grammar and [[Template Processing]] for the pipeline.
+Both writers render through a template: `RenderContext.setTemplate(IPhloxTemplate)` sets a custom one, otherwise the default template is used (see [[Output Writers]]). Both walk the same parsed template AST. See [[Template Language]] for the grammar and [[Template Processing]] for the pipeline.

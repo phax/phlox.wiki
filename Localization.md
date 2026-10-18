@@ -98,9 +98,9 @@ A caller who needs labels for branded terminology (e.g. "Invoice #" instead of "
 | List name | Source |
 |-----------|--------|
 | `allowancereason`, `chargereason`, `doctype`, `eas`, `icd`, `itemtype`, `notesubject`, `paymentmeans`, `referencequalifier`, `vatcategory`, `vatexemption`, `country`, `currency` | the enums `EEN16931*Code` of [`en16931-basics`](https://github.com/phax/en16931-basics) |
-| `unit` | `UnitCodes` of [`ph-codelists-unit`](https://github.com/phax/ph-codelists) (UN/ECE Recommendation 20 and 21) |
+| `unit` | `UnitCodes` of [`ph-codelists-unit`](https://github.com/phax/ph-codelists) (UN/ECE Recommendation 20 and 21); English names plus a German translation (`ph-codelists-unit_de.properties`) |
 
-Every list falls back to the English name if it has no text in the requested language. At the moment German names exist for the VAT categories and the payment means; countries and currencies take the names of the JDK; the document types and all other lists are English only. A code that is in no list is shown as the code itself, with a WARN in the log. Translations are added in `en16931-basics` and `ph-codelists`, not in phlox, so every project benefits.
+Every list falls back to the English name if it has no text in the requested language. At the moment German names exist for the VAT categories, the payment means, the invoice type role (Rechnung / Gutschrift) and the unit codes; countries and currencies take the names of the JDK; the document types and all other lists are English only. A code that is in no list is shown as the code itself, with a WARN in the log. Translations are added in `en16931-basics` and `ph-codelists`, not in phlox, so every project benefits.
 
 ## Label policy for the German bundle
 

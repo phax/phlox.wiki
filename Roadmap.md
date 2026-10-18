@@ -45,7 +45,7 @@ A box is checked when the headline deliverable is in the repo (code shipped, or 
 
 - [x] **New Maven module `phlox-template`** (see [[Maven Module Structure]]) — JMustache + commonmark-java + GFM extensions. `phlox-html` and `phlox-pdf` depend on it at compile scope.
 - [x] [[Template Language]] and [[Template Processing]] written; a single `.ptpl` template renders both HTML and PDF. Grammar: **JMustache** for placeholders/loops/conditionals, **commonmark-java** (+ GFM tables and strikethrough) for block structure.
-- [x] `IPhloxTemplate` marker interface in `phlox-api`; `AbstractRenderContext.setTemplate(IPhloxTemplate)`. Without a template the writers use the built-in section layout, so existing call sites keep working.
+- [x] `IPhloxTemplate` marker interface in `phlox-api`; `AbstractRenderContext.setTemplate(IPhloxTemplate)`. Without a template the writers use the default template.
 - [x] Mustache adapter (`PhloxInvoiceMustacheContext`, `PhloxModelRegistry` in `phlox-template`): BT/BG path resolution, format modifiers (`amount`, `date`, `percent`, `code:<list>`, …), `{{label:…}}` lookup through `IPhloxLabelResolver`, synthesized booleans (`logo`, `references_present`, `line_extras_present`). Modifiers are separated by a plain `|`.
 - [x] A language-independent default template `default.ptpl`; every literal string goes through `{{label:…}}`, so a new language only needs new `.properties` files.
 - [x] CommonMark post-pass for `{{class:…}}` (before a block or a table row) / `{{pagebreak}}` sentinels and image URL resolution (`data:`, `attachment:logo`, `attachment:BG-24[i]`, `classpath:`).

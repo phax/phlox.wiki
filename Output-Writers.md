@@ -18,57 +18,19 @@ Each writer binds its own `CTX` type so the compiler rejects accidental mixups (
 
 The base `RenderContext` lives in `phlox-api` and carries only the syntax-neutral knobs (locale, label resolver, logo, format options, annotate-IDs, and an optional `IPhloxTemplate` for layout customization — see [[Template Language]]). Output-specific extras live on subclasses defined alongside the writer: `HtmlRenderContext` in `phlox-html`, `PdfRenderContext` in `phlox-pdf`. See [[Configuration Properties]] for the full setter inventory.
 
-## Shared layout grammar
+## Layout
 
-Both writers organize the output into the same logical sections so that an HTML and a PDF rendering of the same invoice look like cousins:
+Both writers render through a template, so an HTML and a PDF rendering of the same invoice look like cousins. Without `RenderContext.setTemplate (...)` the writers use the default template, `PhloxTemplate.getDefault ()`. A caller who needs a different structure supplies a `.ptpl` and the writers walk that instead - see [[Template Language]].
 
-```
-┌─────────────────────────────────────────────────┐
-│  HEADER                                         │
-│   ┌─ Logo (if RenderContext.aLogo)              │
-│   ├─ Document title + BT-3 type description     │
-│   ├─ BT-1 Invoice number, BT-2 issue date       │
-│   └─ BT-23/BT-24 process control                │
-├─────────────────────────────────────────────────┤
-│  PARTIES (two columns)                          │
-│   ┌─ Seller (BG-4 + BG-5 + BG-6)                │
-│   └─ Buyer (BG-7 + BG-8 + BG-9)                 │
-├─────────────────────────────────────────────────┤
-│  OPTIONAL PARTIES (one row each, only if set)   │
-│   ┌─ Payee (BG-10)                              │
-│   ├─ Seller tax representative (BG-11 + BG-12)  │
-│   └─ Delivery info (BG-13 + BG-15)              │
-├─────────────────────────────────────────────────┤
-│  REFERENCES (only those populated)              │
-│   BT-10..BT-19, BG-3 preceding invoices         │
-├─────────────────────────────────────────────────┤
-│  INVOICE NOTES (BG-1, 0..n)                     │
-├─────────────────────────────────────────────────┤
-│  LINES (BG-25)                                  │
-│   Table: BT-126 │ BT-153 │ BT-129 BT-130 │      │
-│          BT-146 │ BT-131 │ VAT (BG-30)          │
-│   With expandable details: line notes,          │
-│   allowances, charges, item attrs, period       │
-├─────────────────────────────────────────────────┤
-│  ALLOWANCES & CHARGES (BG-20, BG-21)            │
-├─────────────────────────────────────────────────┤
-│  VAT BREAKDOWN (BG-23)                          │
-│   Table: BT-118 │ BT-116 │ BT-119 │ BT-117      │
-├─────────────────────────────────────────────────┤
-│  DOCUMENT TOTALS (BG-22)                        │
-│   Right-aligned ladder ending at BT-115         │
-├─────────────────────────────────────────────────┤
-│  PAYMENT INSTRUCTIONS (BG-16 incl. BG-17..19)   │
-│  PAYMENT TERMS (BT-20)                          │
-├─────────────────────────────────────────────────┤
-│  SUPPORTING DOCUMENTS (BG-24)                   │
-│   List with optional links / attachments        │
-└─────────────────────────────────────────────────┘
-```
+The default template is laid out as follows:
 
-Each section is implemented in a `*SectionRenderer` class so the HTML and PDF writers can share the structural decisions ("skip section if empty", "two-column when both populated") and diverge only on the actual markup/layout calls.
+- **Header:** document kind, number and a table with the dates, currency and type, next to the optional logo, closed by a rule in the accent colour.
+- **Parties:** seller and buyer side by side; delivery, payee and tax representative below.
+- **References, notes and period**, then the **invoice lines** with the line-level allowances and charges in tables of their own.
+- **Document-level allowances and charges**, then the **VAT breakdown** next to the **totals** with the highlighted amount due.
+- **Payment** and **payment terms**, **supporting documents** and a footer with the specification and process identifiers.
 
-This grammar is the **default** layout, used whenever `RenderContext.getTemplate() == null`. A caller who needs a different structure supplies a `.ptpl` via `setTemplate(...)` and the writers walk that instead — see [[Template Language]].
+Amounts and percentages are always in right-aligned columns, and the number never separates from its currency or percent sign. The look is defined in the stylesheet `phlox-default.tcss` (HTML) and in the block styles of `PdfRenderContext` (PDF).
 
 ## Concrete writers
 
@@ -146,10 +108,6 @@ Both writers honour `RenderContext.setUserWatermark(...)` and the static `PhloxP
 - They don't fetch external resources (logos, attachments). The caller passes binary content in `RenderContext` or in BG-24 attachments embedded in the model.
 - They don't recompute totals. They render BT-106 through BT-115 verbatim. Discrepancies between displayed numbers reflect discrepancies in the source.
 - They don't honor `xml:lang` from the source. The output language is dictated by `RenderContext.m_aLocale`, not by the invoice payload.
-
-## Template mode
-
-Both writers have a second, template-driven path. When `RenderContext.getTemplate ()` is set, `HtmlInvoiceWriter` hands the rendered template (`PhloxTemplate.renderAst`) to `HtmlTemplateEmitter`, and `PdfInvoiceWriter` hands it to `PdfTemplateEmitter`; the section methods above are not used. The head, stylesheet and watermarks of the HTML page and the page size, margins, fonts and watermark of the PDF are the same in both modes. See [[Template Language]] and [[Template Processing]]. The CLI switches to this mode with `--template`.
 
 ## Testing strategy
 

@@ -358,7 +358,7 @@ Errors carry a `PhloxTemplateException` that includes:
 | Substitute | Unknown placeholder name | `PhloxTemplateException` — fail fast. |
 | Substitute | Format modifier not recognised | `PhloxTemplateException`. |
 | Substitute | `{{label:foo}}` returns the key (resolver miss) | Logged at WARN once per missing key, output is the key itself — same fallback as the hard-coded writer. **Not an error.** |
-| Substitute | BT value is `null` / empty for `{{BT-X}}` | Renders empty (or `—` when `IncludeEmptySections=true`). **Not an error.** |
+| Substitute | BT value is `null` / empty for `{{BT-X}}` | Renders empty. **Not an error.** |
 | Substitute | `{{?BT-X}}` block — target falsy | Skipped silently. **Not an error.** |
 | Parse | GFM table malformed (wrong column count, etc.) | commonmark-java drops the offending row. Logged at WARN. |
 | Parse | Image URL uses rejected scheme (`http:`, `https:`, `file:`) | `PhloxTemplateException`. |
