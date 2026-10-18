@@ -25,7 +25,7 @@ Every BT carries a **semantic data type** from EN 16931's fixed vocabulary. The 
 | Identifier | `String`, or `PhloxIdentifier{value, schemeID}` when a scheme is associated | as-is | Opaque or scheme-qualified. No localization. |
 | Document Reference | `String` | as-is | Reference to another document. Mechanically an Identifier; semantically called out by EN 16931 because templates may want link styling. |
 | Date | `java.time.LocalDate` | `\| date:long` (locale-aware) | Renderer uses `DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)` by default. |
-| Code | `String` (always referencing a code list) | `\| code:<listName>` (locale-aware) | Resolved through `phlox-codelists_<lang>.properties`. |
+| Code | `String` (always referencing a code list) | `\| code:<listName>` (locale-aware) | Resolved through the code lists of `en16931-basics` and `ph-codelists`, see [[Localization]]. |
 | Amount | `BigDecimal` (currency from BT-5) | `\| amount` (locale-aware) | Group separators and fraction digits derived from the active currency. |
 | Unit Price Amount | `BigDecimal` (subtype of Amount; may carry more fraction digits) | `\| amount` | Distinguished by EN 16931 so unit prices can show 4 decimals while totals show 2. |
 | Percentage | `BigDecimal` (e.g. `19` for 19 %) | `\| percent` (locale-aware) | Two decimals + `%` suffix. |

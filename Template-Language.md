@@ -257,6 +257,47 @@ Some block-level customizations have no CommonMark equivalent — most obviously
 
 No syntax is added for inline color: if a template truly needs it, the caller can either use a class on the surrounding block, or attach a `HtmlRenderContext.setCustomStylesheet(...)` for the HTML side (the PDF side won't see it).
 
+## Layout: groups and rows
+
+CommonMark only stacks blocks. To put blocks side by side or to box them, the template engine knows three tags, each on a line of its own:
+
+| Tag | Meaning |
+|-----|---------|
+| `{{group:name}}` | Starts a group. The blocks up to the matching `{{end}}` are stacked inside it. |
+| `{{row:name}}` | Starts a row. The groups up to the matching `{{end}}` are its cells and are laid out side by side. |
+| `{{end}}` | Closes the innermost group or row. |
+
+```ntpl
+{{row:parties}}
+
+{{group:party}}
+
+{{class:label}}
+
+{{label:BG-4}}
+
+{{BG-4.BT-27}}
+
+{{end}}
+
+{{group:party}}
+
+{{class:label}}
+
+{{label:BG-7}}
+
+{{BG-7.BT-44}}
+
+{{end}}
+
+{{end}}
+```
+
+- Put a blank line in front of every `{{end}}` that follows a table or a list, otherwise the tag becomes a row of that table.
+- The name works like `{{class:name}}`: it is the CSS class in HTML (a row also gets the class `phlox-row`) and the key of the block style in PDF (`PdfRenderContext.putBlockStyle (name, style)`). `PdfBlockStyle` has a builder (`PdfBlockStyle.builder ()`, `style.toBuilder ()`) for the fill, text colour, padding, lines, font size, bold text and the width in percent of a cell.
+- A group without a matching `{{end}}`, an `{{end}}` without a group and mismatched section tags are logged as warnings.
+- In PDF a row is never split over two pages; it moves to the next page as a whole.
+
 ## Images
 
 CommonMark image syntax — `![alt](url)` — renders in both writers, but with one structural difference the template author must understand: **`PLImage` is a block element in ph-pdf-layout — it cannot sit inside a `PLRichText` run.** HTML has no such restriction; an `<img>` sits inside `<p>` happily.
@@ -338,6 +379,8 @@ How each CommonMark / GFM / Mustache construct lands in the two output formats:
 | GFM table | `<table class="phlox-table">…</table>` | `PLTable`; the header row repeats on every page; columns share the width in proportion to their longest content |
 | Image `![alt](url)` | `<img src="…" alt="…">` | `PLImage` as a standalone block when it is alone in its paragraph (PNG, JPEG, GIF); an image inside running text is skipped in PDF |
 | `{{pagebreak}}` | `<div style="page-break-after:always"></div>` | `PLPageBreak` |
+| `{{group:name}}` … `{{end}}` | `<div class="phlox-name">` | `PLVBox` in a `PLBox`, styled with the block style `name` |
+| `{{row:name}}` … `{{end}}` | `<div class="phlox-row phlox-name">`, laid out as a CSS grid | `PLHBox`; one column per cell group |
 | `{{class:name}}` before a block (or before a table row) | class `phlox-name` on the next block / table row | fill and text colour from `PdfRenderContext.putBlockStyle (name, new PdfBlockStyle (fill, text))` |
 
 ## Limitations

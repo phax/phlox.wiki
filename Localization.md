@@ -63,37 +63,9 @@ section.totals.total              = Total
 section.totals.due                = Amount due
 ```
 
-### `phlox-codelists` — UNTDID / VAT category / payment-means code descriptions
+### Code list values
 
-Keyed by `<listname>.<code>`:
-
-```properties
-# phlox-codelists_en.properties
-vat.category.S    = Standard rated
-vat.category.Z    = Zero rated
-vat.category.E    = Exempt from VAT
-vat.category.AE   = VAT Reverse Charge
-vat.category.K    = VAT exempt for EEA intra-community supply of goods and services
-vat.category.G    = Free export item, VAT not charged
-vat.category.O    = Services outside scope of tax
-vat.category.L    = Canary Islands general indirect tax
-vat.category.M    = Tax for production, services and importation in Ceuta and Melilla
-vat.category.B    = Transferred (VAT), In Italy
-
-paymentmeans.10   = In cash
-paymentmeans.20   = Cheque
-paymentmeans.30   = Credit transfer
-paymentmeans.42   = Payment to bank account
-paymentmeans.48   = Bank card
-paymentmeans.49   = Direct debit
-paymentmeans.57   = Standing agreement
-paymentmeans.58   = SEPA credit transfer
-paymentmeans.59   = SEPA direct debit
-paymentmeans.97   = Clearing between partners
-# ... continued
-```
-
-This bundle only holds the code lists that are translated into German here: **UNTDID 1001** (document type, `doctype`), **UNTDID 4461** (payment means, `paymentmeans`) and **UNTDID 5305** (VAT category, `vatcategory`). Every other code list is resolved through the chain below.
+The names of code list values are not part of phlox. They come from the code lists themselves, see the [code-list lookup chain](Localization#code-list-lookup-chain) below.
 
 ## API
 
@@ -121,16 +93,14 @@ A caller who needs labels for branded terminology (e.g. "Invoice #" instead of "
 
 ## Code-list lookup chain
 
-`DefaultPhloxLabelResolver.getCodeLabel (list, code, locale)` tries, in this order:
+`DefaultPhloxLabelResolver.getCodeLabel (list, code, locale)` finds the code in the list and asks it for `getDisplayText (locale)`. A dotted list name such as `vat.category` is the same as `vatcategory`.
 
-| Step | Source | Covers |
-|------|--------|--------|
-| 1 | `phlox-codelists_<lang>.properties` (key `<list>.<code>`; a dotted list name such as `vat.category` is the same as `vatcategory`) | the translated lists above |
-| 2 | The JDK, in the language of the locale | `country` (e.g. `AT` → "Österreich" / "Austria") and `currency` |
-| 3 | The English names of the EN 16931 code lists in [`en16931-basics`](https://github.com/phax/en16931-basics) (`EEN16931*Code`) | `allowancereason`, `chargereason`, `doctype`, `eas`, `icd`, `itemtype`, `notesubject`, `paymentmeans`, `referencequalifier`, `vatcategory`, `vatexemption` (VATEX) and the country and currency lists |
-| 4 | The code itself, with a WARN in the log | everything else, e.g. the UN/ECE Recommendation 20 units (`unit`) |
+| List name | Source |
+|-----------|--------|
+| `allowancereason`, `chargereason`, `doctype`, `eas`, `icd`, `itemtype`, `notesubject`, `paymentmeans`, `referencequalifier`, `vatcategory`, `vatexemption`, `country`, `currency` | the enums `EEN16931*Code` of [`en16931-basics`](https://github.com/phax/en16931-basics) |
+| `unit` | `UnitCodes` of [`ph-codelists-unit`](https://github.com/phax/ph-codelists) (UN/ECE Recommendation 20 and 21) |
 
-`en16931-basics` only carries English names, so in German output those code lists show the English text until a German translation is added to the German bundle (step 1 wins).
+Every list falls back to the English name if it has no text in the requested language. At the moment German names exist for the VAT categories and the payment means; countries and currencies take the names of the JDK; the document types and all other lists are English only. A code that is in no list is shown as the code itself, with a WARN in the log. Translations are added in `en16931-basics` and `ph-codelists`, not in phlox, so every project benefits.
 
 ## Label policy for the German bundle
 
@@ -143,7 +113,7 @@ The German BG/BT labels follow the German draft of EN 16931-1. Terms that the dr
 | Locale not present in bundle | `ResourceBundle.getBundle` falls back through the standard parent chain (`de_AT` → `de` → `en`). |
 | Key missing in selected language but present in `en` | Use the `en` value. |
 | Key missing everywhere | Return the key (`"BT-99"`) so the gap is visible in output. Log once at WARN. |
-| Code missing in the code-list bundle | Continue with the chain above; only a code that no step knows is returned as is. |
+| Code missing in the code list | The code itself is returned, with a WARN in the log. |
 
 ## Date and number formatting
 
@@ -158,8 +128,7 @@ These are the only locale-sensitive operations the writers perform.
 ## Adding a new language
 
 1. Translate `phlox-labels_en.properties` to `phlox-labels_<lang>.properties`.
-2. Translate `phlox-codelists_en.properties` to `phlox-codelists_<lang>.properties`.
-3. Drop both onto the classpath — no other change is necessary.
-4. Pass `new RenderContext().setLocale(new Locale("<lang>"))` to the writer.
+2. Drop the file onto the classpath — no other change is necessary. Code list names have their own translation mechanism in `en16931-basics` and `ph-codelists`.
+3. Pass `new RenderContext().setLocale(new Locale("<lang>"))` to the writer.
 
 Adding a language inside the project (so it ships in the JAR) is a documentation-only PR — the build picks up the new files automatically.
