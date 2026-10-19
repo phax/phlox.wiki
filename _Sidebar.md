@@ -6,6 +6,7 @@
   * [[Output Writers]]
   * [[Template Language]]
   * [[Template Processing]]
+  * [[Themes]]
   * [[Localization]]
 * [[Watermarking]]
 * [[Maven Module Structure]]

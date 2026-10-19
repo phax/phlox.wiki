@@ -27,6 +27,7 @@ The intermediate model is the heart of the design: every reader populates the sa
   * [[Source Readers]] — UBL 2.x and CII D16B
   * [[Output Writers]] — HTML and PDF
   * [[Template Language]] — customize the output without writing Java
+  * [[Themes]] — colours, fonts, page layout and defaults from one JSON file
   * [[Template Processing]] — how a .ptpl flows through the engine
   * [[Localization]] — English, German, and adding more
 * [[Watermarking]] — user watermarks and the program/edition watermark
@@ -48,6 +49,7 @@ The intermediate model is the heart of the design: every reader populates the sa
 | EN 16931 coverage | All BGs (BG-1..BG-39) and BTs (BT-1..BT-220) of EN 16931:2017 and EN 16931:2026 |
 | Watermarking | User watermark + program/edition watermark (HTML + PDF) — see [[Watermarking]] |
 | Customization | Optional `.ptpl` templates (JMustache + CommonMark) — see [[Template Language]]; for HTML and PDF, also from the CLI with `--template` |
+| Look | A JSON theme with colour variables, fonts, page size, margins, block styles, language, logo and watermark — see [[Themes]]; from the CLI with `--theme` |
 
 **Out of scope (initial release):**
 

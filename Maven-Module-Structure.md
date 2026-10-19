@@ -15,6 +15,7 @@ graph TD
     ubl[phlox-ubl]
     cii[phlox-cii]
     template[phlox-template]
+    theme[phlox-theme]
     html[phlox-html]
     pdf[phlox-pdf]
     cli[phlox-cli]
@@ -24,6 +25,7 @@ graph TD
     ubl       --> parent
     cii       --> parent
     template  --> parent
+    theme     --> parent
     html      --> parent
     pdf       --> parent
     cli       --> parent
@@ -32,10 +34,14 @@ graph TD
     ubl       --> api
     cii       --> api
     template  --> api
+    theme     --> api
+    theme     --> template
     html      --> api
     html      --> template
+    html      --> theme
     pdf       --> api
     pdf       --> template
+    pdf       --> theme
 
     cli  --> ubl
     cli  --> cii
@@ -124,6 +130,14 @@ Holds everything that turns a `.ptpl` source file plus a `PhloxInvoice` into a r
 **Dependencies:** `phlox-api`, `com.samskivert:jmustache`, `org.commonmark:commonmark`, `org.commonmark:commonmark-ext-gfm-tables`, `org.commonmark:commonmark-ext-gfm-strikethrough`. No HTML or PDF libraries — those live in the emitter modules.
 
 **Why a separate module:** code organization and reuse — the parser, the Mustache-to-`PhloxInvoice` adapter, and the default `.ptpl` are shared by both writers, so they belong in one place. It also draws a clean line between the template engine and the model: `phlox-template` depends on `phlox-api` but the reverse is not true, so the model stays free of JMustache/commonmark-java types. A consumer who only reads invoices (`phlox-api` + `phlox-ubl` or `phlox-cii`) does not pick up the template-engine jars at all; a consumer who writes invoices via `phlox-html` or `phlox-pdf` does pick them up transitively (~225 KB total), even if they never call `setTemplate(...)`.
+
+### `phlox-theme`
+
+Reads the JSON theme that defines the layout parameters of the HTML and the PDF output. See [[Themes]] for the file format.
+
+**Contains:** `PhloxThemeReader`, the immutable `PhloxTheme` with typed access (`PhloxThemeObject`), the variable resolution (`var(--name)`) and `PhloxThemeApplier`, which applies the `common` part to a render context. `HtmlRenderContext.applyTheme` and `PdfRenderContext.applyTheme` apply the rest.
+
+**Dependencies:** `phlox-api`, `phlox-template` (for the `template` parameter) and `ph-json`. The writers depend on it, so a caller can set the whole look from one file.
 
 ### `phlox-html`
 
