@@ -262,7 +262,11 @@ A `PhloxTemplateAst` value object holding:
 
 ## Stage 3 — Emit
 
-Each writer module ships an emitter that subclasses commonmark-java's `AbstractVisitor`. They share the visit pattern; they differ only in the output API.
+Each writer module ships an emitter that extends `AbstractPhloxAstVisitor` (`phlox-template`). The base class owns the one mapping from a node type to a handler: it has an abstract `visitXxx` method for every block node (heading, paragraph, lists, block quote, code blocks, thematic break, table, block-level image, HTML block, `PhloxGroupNode`, `PhloxPageBreakNode`) and for every inline node (text, soft and hard line break, emphasis, strong emphasis, strikethrough, code, link, inline image, inline HTML). A node type that is added to the base class therefore fails to compile in every emitter until the emitter handles it, so the output formats cannot drift apart.
+
+Block nodes are dispatched with `visitBlock` / `visitBlockChildren` and inline nodes with `visitInline` / `visitInlineChildren`. Each emitter chooses the type of the context that is passed down while it walks the tree: the HTML emitter passes the parent `HCNode`, the PDF emitter passes a sink for the block objects and a list of markup lines for the inline nodes. The children of a node are visited by its handler, not automatically, and the handlers of lists and tables walk their items, rows and cells themselves. A node of a type without a handler (for example a link reference definition) is logged as a warning by `visitUnknownBlock` / `visitUnknownInline`; its children are still visited.
+
+The emitters differ only in the output API.
 
 ### `HtmlTemplateEmitter` (phlox-html)
 

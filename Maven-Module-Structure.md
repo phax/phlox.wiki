@@ -126,6 +126,7 @@ Holds everything that turns a `.ptpl` source file plus a `PhloxInvoice` into a r
 - The commonmark-java configuration: `Parser` with `TablesExtension` and `StrikethroughExtension` enabled, plus a tiny post-pass that lifts `{{class:...}}` block attributes and `{{pagebreak}}` markers out of the parsed AST into sidecar maps.
 - The default template `default.ptpl` (language-independent — all literal strings route through `{{label:...}}` resource bundles in `phlox-api`).
 - `PhloxTemplateAst` — the value type the two emitter modules consume.
+- `AbstractPhloxAstVisitor` — the base class of the emitters: one abstract handler per node type of the AST, so that every output format has to handle every node type.
 
 **Dependencies:** `phlox-api`, `com.samskivert:jmustache`, `org.commonmark:commonmark`, `org.commonmark:commonmark-ext-gfm-tables`, `org.commonmark:commonmark-ext-gfm-strikethrough`. No HTML or PDF libraries — those live in the emitter modules.
 
