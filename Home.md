@@ -4,8 +4,6 @@ Welcome to the **phlox** wiki!
 
 The name is taken from the flower [phlox](https://en.wikipedia.org/wiki/Phlox) — it starts with "ph" like the other projects of the same author, and it fits a project about visualization.
 
-> **Status:** Specification phase. No code has been written yet. This wiki captures the agreed design before implementation begins.
-
 ## At a glance
 
 ```
@@ -28,6 +26,7 @@ The intermediate model is the heart of the design: every reader populates the sa
   * [[Output Writers]] — HTML and PDF
   * [[Template Language]] — customize the output without writing Java
   * [[Themes]] — colours, fonts, page layout and defaults from one JSON file
+  * [[Styling]] — change the look of HTML and PDF, with a complete example in blue
   * [[Template Processing]] — how a .ptpl flows through the engine
   * [[Localization]] — English, German, and adding more
 * [[Watermarking]] — user watermarks and the program/edition watermark

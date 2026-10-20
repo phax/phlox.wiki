@@ -1,5 +1,7 @@
 # Themes
 
+See also [[Styling]] for a walk-through with a complete example.
+
 A **theme** is a JSON file that defines the layout parameters of the HTML and the PDF output: colours, fonts, page size, margins, the look of the blocks of the template, and the defaults of the render context (language, formats, template, logo, watermark). One file serves both outputs.
 
 ```java

@@ -7,6 +7,7 @@
   * [[Template Language]]
   * [[Template Processing]]
   * [[Themes]]
+  * [[Styling]]
   * [[Localization]]
 * [[Watermarking]]
 * [[Maven Module Structure]]
