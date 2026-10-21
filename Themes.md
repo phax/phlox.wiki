@@ -71,7 +71,8 @@ The label resolver is code and cannot be set in a theme.
 |-----|-------|
 | `pageSize` | `a0` to `a6`, `letter`, `legal`; `landscape`: `true` or `false` |
 | `margins` | a length for all sides, or an object with `top`, `right`, `bottom`, `left` (a side that is not named keeps its value) |
-| `bodyFont`, `headerFont`, `tableHeaderFont` | object: `size`, `bold`, `color` |
+| `fonts` | object: `regular` (required), `bold`, `italic`, `boldItalic`; each is the path of a `.ttf` or `.otf` file or `classpath:path`. The fonts are embedded. A style without a file uses the closest style that has one. See [[Styling]] |
+| `bodyFont`, `headerFont`, `tableHeaderFont` | object: `size`, `bold`, `color` (`bold` selects the bold font of `fonts`) |
 | `blockStyles` | the look of the blocks that the template names with `{{class:name}}`, `{{group:name}}` and `{{row:name}}` (see [[Template Language]]) |
 
 A block style has the keys `fill`, `text`, `padding`, `borderTop` and `borderBottom` (objects with `color` and `width`), `fontSize`, `bold` and `widthPercent` (the width of a cell in a row). A style **changes the style of the same name**, so `{"due": {"padding": 10}}` keeps the colours of the default. `extends` starts from another style, and `reset: true` starts from nothing.

@@ -171,6 +171,48 @@ A block style has the keys `fill`, `text`, `padding`, `borderTop`, `borderBottom
 
 What the PDF cannot do: there is no inline colour, underline or font size, because CommonMark has no syntax for it. Colour a block, not a word. The level 1 heading is black, bold and 18 pt; to colour it, give it a name in your own template (`{{class:invoice-title}}` in front of the heading) and register a block style for that name.
 
+## Fonts and other scripts
+
+**HTML** uses the fonts of the browser, and the page declares UTF-8, so any script works as long as the reader has a font for it. To use a web font, load it from `html.customStylesheet` or a stylesheet file and set `font-family` on `body`.
+
+**PDF** is different. The default fonts are the standard fonts of PDF (Helvetica), and they only contain the characters of Western European languages. Every other character, such as the Cyrillic letters of a Bulgarian company name or the Greek letters of an Athens address, is drawn as `?`. The text is lost in the PDF, and nothing reports it. Use a font that contains the characters. The fonts are embedded into the PDF, so it looks the same everywhere, and it gets larger.
+
+In a theme, name a file for each style (the regular file is required; a style without a file uses the closest style that has one):
+
+```json
+{
+  "pdf": {
+    "fonts": {
+      "regular": "fonts/Roboto-Regular.ttf",
+      "bold": "fonts/Roboto-Bold.ttf",
+      "italic": "fonts/Roboto-Italic.ttf",
+      "boldItalic": "fonts/Roboto-BoldItalic.ttf"
+    }
+  }
+}
+```
+
+A path is relative to the theme file; `classpath:path` reads a resource. Only `.ttf` and `.otf` files work. The key `bold: true` of `bodyFont`, `headerFont` and `tableHeaderFont` then selects the bold font of the family, and the sizes and colours of these fonts stay.
+
+In Java, use the fonts of the [ph-fonts](https://github.com/phax/ph-fonts) project (one Maven artefact per font family, for example `com.helger.font:ph-fonts-roboto`) or any other font resource:
+
+```java
+final PdfFontFamily aFonts = PdfFontFamily.of (EFontResourceRoboto.ROBOTO_NORMAL,
+                                               EFontResourceRoboto.ROBOTO_BOLD,
+                                               EFontResourceRoboto.ROBOTO_NORMAL_ITALIC,
+                                               EFontResourceRoboto.ROBOTO_BOLD_ITALIC);
+final PdfRenderContext aCtx = new PdfRenderContext ().setFontFamily (aFonts);
+```
+
+Call `setFontFamily` before you change the sizes and colours of the fonts; it switches the body font, the header font and the table header font to the new family.
+
+Things to know:
+
+- **Choose the font by its characters.** Roboto contains Latin, Cyrillic and Greek and the euro and rouble signs; it is what the tests use (`PdfSyntheticInvoiceTest`). Open Sans has the same scripts, but not the rouble sign. Other fonts of ph-fonts cover Chinese (Noto Sans SC, TC, HK) and Arabic (Markazi); these are not tested with phlox.
+- **Code is not covered.** Text in backticks (the IBAN in the default template, for example) is always Courier, so characters outside Western European languages in such text are still drawn as `?`.
+- **Licences are yours.** phlox does not ship any font. Check the licence of the font you embed; the ph-fonts project lists the licence of each family.
+- **Watermarks follow the family.** A user watermark in Cyrillic or Greek needs the family as well.
+
 ## Level 3: your own template
 
 When the structure has to change, and not only the look, write your own `.ptpl` template and select it with `common.template` in the theme or `--template` on the command line. The template names its blocks with `{{class:name}}`, `{{group:name}}` and `{{row:name}}`, and the same names are the CSS classes in HTML and the block styles in PDF. So a new block needs a CSS rule for HTML and a `pdf.blockStyles` entry for PDF; both can live in the theme. See [[Template Language]].
@@ -188,3 +230,4 @@ When the structure has to change, and not only the look, write your own `.ptpl` 
 - An unknown key is an error with its place (`pdf.pageSzie`), so a typo does not silently do nothing.
 - A variable that is not defined, and has no fallback, is an error.
 - A name in `blockStyles` that the template never uses is not an error; it simply has no effect.
+- A font file that is missing, is not a `.ttf` or `.otf` file or cannot be loaded is an error with the place of the key (`pdf.fonts.regular`).

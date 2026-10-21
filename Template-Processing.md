@@ -320,7 +320,7 @@ Walks the AST and builds the content of a `PLPageSet` (page size and margins fro
 
 | Inline node | Result |
 |---|---|
-| `StrongEmphasis` / `Emphasis` | `**bold**` / `*italic*` (the bold font of the Helvetica family) |
+| `StrongEmphasis` / `Emphasis` | `**bold**` / `*italic*` (the bold and italic font of the font family of the context, Helvetica by default) |
 | `Link` | `{link[uri]}…{link}` for the schemes `http`, `https`, `mailto`, `tel`, `ftp`, `ftps`; any other target (for example `attachment:BG-24[0]`) stays plain text |
 | `SoftLineBreak` / `HardLineBreak` / `<br>` | A hard line break |
 | `Strikethrough` | `~~strikethrough~~` |

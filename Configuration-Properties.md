@@ -55,6 +55,7 @@ Inherits all `RenderContext` knobs and adds:
 |--------|------|---------|--------|
 | `setPageSize(PDRectangle)` | `org.apache.pdfbox.pdmodel.common.PDRectangle` | `PDRectangle.A4` | Page size. |
 | `setMargins(MarginSpec)` | `com.helger.pdflayout.spec.MarginSpec` | 20 mm on all sides | Page margins. |
+| `setFontFamily(PdfFontFamily)` | `PdfFontFamily` (regular, bold, italic and bold italic font) | `PdfFontFamily.STANDARD` (Helvetica) | The fonts of the output. The standard fonts only contain the characters of Western European languages; a text in Cyrillic, Greek or another script needs a font with these characters, see [[Styling]]. The three fonts below switch to the new family, so call it first. |
 | `setBodyFont(FontSpec)` | `com.helger.pdflayout.spec.FontSpec` | Helvetica 10pt black | Default font for body text. |
 | `setHeaderFont(FontSpec)` | `FontSpec` | Helvetica-Bold 12pt black | Default font for section headings. |
 | `setTableHeaderFont(FontSpec)` | `FontSpec` | Helvetica-Bold 10pt black | Font for table column headers (line table, VAT breakdown). |

@@ -70,7 +70,7 @@ Built on `ph-pdf-layout`:
 
 - Top-level: `com.helger.pdflayout.PageLayoutPDF` containing one `com.helger.pdflayout.base.PLPageSet`. Page size and margins come from `PdfRenderContext.setPageSize(...)` / `.setMargins(...)` (default A4 portrait, 20 mm margins).
 - Layout primitives: `PLVBox`, `PLHBox` for the section grid, `PLTable` for tabular data (invoice lines, VAT breakdown), `PLText` for everything else.
-- Fonts: `com.helger.pdflayout.spec.FontSpec` instances on `PdfRenderContext` (`setBodyFont`, `setHeaderFont`, `setTableHeaderFont`). Defaults: Helvetica 10pt body, Helvetica-Bold 12pt section headings.
+- Fonts: `com.helger.pdflayout.spec.FontSpec` instances on `PdfRenderContext` (`setBodyFont`, `setHeaderFont`, `setTableHeaderFont`). Defaults: Helvetica 10pt body, Helvetica-Bold 12pt section headings. The font family (`setFontFamily`, or `pdf.fonts` in a theme) replaces Helvetica by embedded fonts; this is needed for text that is not Western European, see [[Styling]].
 - Rendering: `PageLayoutPDF.renderTo(outputStream)` or `.renderTo(file)`.
 
 **Page break policy:** `ph-pdf-layout` handles line-wrapping inside `PLTable` automatically; the writer adds explicit `PLPageBreak` only before the invoice-line table when the header would otherwise crowd it.
