@@ -1,8 +1,8 @@
 # Template Language
 
-`phlox` ships with a small **template language** that lets a caller customize the rendered invoice without writing Java. One template produces both HTML and PDF — the template is the **single source of truth** for layout and styling, and each writer maps it to its medium.
+`phlox` ships with a small **template language** that lets a caller customize the rendered invoice without writing Java. One template produces HTML, PDF and plain text — the template is the **single source of truth** for layout and styling, and each writer maps it to its medium.
 
-> **Status:** Implemented in 0.4.0 for HTML and PDF. Use it with `HtmlRenderContext.setTemplate (…)` / `PdfRenderContext.setTemplate (…)` or the CLI option `--template` (see [[Roadmap]]).
+> **Status:** Implemented in 0.4.0 for HTML and PDF, and in 0.5.0 for plain text. Use it with `HtmlRenderContext.setTemplate (…)` / `PdfRenderContext.setTemplate (…)` / `TextRenderContext.setTemplate (…)` or the CLI option `--template` (see [[Roadmap]]).
 
 ## Why
 
@@ -15,7 +15,7 @@ That covers the "show me a readable invoice" case. It does **not** cover:
 - "Add a custom footer block under payment instructions."
 
 Users currently solve this by post-processing the HTML (fragile) or forking the writer (heavy).
-The template language replaces both: load a `.ptpl` (phlox template) file, hand it to either writer, get the customized output.
+The template language replaces both: load a `.ptpl` (phlox template) file, hand it to any writer, get the customized output.
 
 ## Composition (no new syntax invented)
 
@@ -104,7 +104,7 @@ The same file renders to HTML (semantic `<h1>`, `<h2>`, `<table>`, `<strong>`, `
 | Inline link | CommonMark | `[text](https://example.com)` |
 | Auto-link | GFM autolink ext. | `<https://example.com>` |
 | Hard line break | CommonMark | trailing `\` or two spaces |
-| Image | CommonMark | `![alt](data:…)` (rendered in both HTML and PDF; see "Images" below) |
+| Image | CommonMark | `![alt](data:…)` (rendered in HTML and PDF, as its alternative text in plain text; see "Images" below) |
 | Table | GFM tables extension | `\| col \| col \|` … |
 | Backslash escape | CommonMark | `\*`, `\_`, `\\`, `\|` |
 | Page break | phlox directive | `{{pagebreak}}` |
@@ -296,7 +296,7 @@ CommonMark only stacks blocks. To put blocks side by side or to box them, the te
 
 ## Images
 
-CommonMark image syntax — `![alt](url)` — renders in both writers, but with one structural difference the template author must understand: **`PLImage` is a block element in ph-pdf-layout — it cannot sit inside a `PLRichText` run.** HTML has no such restriction; an `<img>` sits inside `<p>` happily.
+CommonMark image syntax — `![alt](url)` — renders as an image in the HTML and the PDF writer (as its alternative text in plain text), but with one structural difference the template author must understand: **`PLImage` is a block element in ph-pdf-layout — it cannot sit inside a `PLRichText` run.** HTML has no such restriction; an `<img>` sits inside `<p>` happily.
 
 ### Asymmetric handling
 
@@ -307,6 +307,8 @@ CommonMark image syntax — `![alt](url)` — renders in both writers, but with 
 | `![alt](url)` alone on its own line (CommonMark block-level image) | one `<p><img></p>` | one `PLImage` block |
 
 The PDF emitter never tries to flow text around the image; it lifts the image out and continues text on the next block. This visibly differs from HTML, where the image sits on the same baseline as the surrounding text.
+
+In plain text an image becomes its alternative text in brackets (`[Logo]`), in running text as well as on its own line.
 
 **Recommendation:** put images on their own line (i.e. as a CommonMark block-level image) whenever the HTML and PDF outputs need to look the same. Inline-with-text only when the HTML/PDF divergence is acceptable — typically: small inline icons in HTML degrade to a vertical break in PDF.
 
@@ -347,37 +349,42 @@ final PdfRenderContext aCtxPdf = new PdfRenderContext ()
     .setLocale (Locale.GERMAN)
     .setTemplate (aTpl);
 new PdfInvoiceWriter ().writeTo (aInvoice, aCtxPdf, aOutputStream);
+
+final TextRenderContext aCtxText = new TextRenderContext ()
+    .setLocale (Locale.GERMAN)
+    .setTemplate (aTpl);
+final String sText = new TextInvoiceWriter ().writeAsString (aInvoice, aCtxText);
 ```
 
-Both writers consult `RenderContext.getTemplate()`. When it is `null`, they fall back to their hard-coded section grammar — so existing call sites keep working unchanged.
+All writers consult `RenderContext.getTemplate()`. When it is `null`, they use the default template, `PhloxTemplate.getDefault ()`.
 
 ## Output mapping
 
-How each CommonMark / GFM / Mustache construct lands in the two output formats:
+How each CommonMark / GFM / Mustache construct lands in the three output formats:
 
-| Template construct | HTML | PDF (via `ph-pdf-layout`) |
-|---|---|---|
-| `# title` | `<h1 class="phlox-title">title</h1>` | `PLRichText`, bold 18 pt |
-| `## title` | `<h2 class="phlox-section-title">title</h2>` | `PLRichText` with `headerFont` and a grey rule below |
-| `### title` | `<h3 class="phlox-subsection-title">title</h3>` | `PLRichText`, bold body font |
-| Paragraph | `<p>…</p>` | `PLRichText` populated from ph-pdf-layout's CommonMark inline parser |
-| `**bold**` | `<strong>` | bold run inside `PLRichText` |
-| `*italic*` | `<em>` | italic run inside `PLRichText` |
-| `~~strike~~` (GFM) | `<s>` | strikethrough run inside `PLRichText` |
-| `` `code` `` | `<code>` | Courier (standard 14 font) run inside `PLRichText` |
-| `[text](uri)` | `<a href="uri">text</a>` | link inside `PLRichText` for `http`, `https`, `mailto`, `tel`, `ftp`, `ftps`; other targets (e.g. `attachment:…`) stay plain text |
-| `<https://…>` (autolink) | `<a href="…">…</a>` | link, as above |
-| `- item` (unordered list) | `<ul><li>…</li></ul>` | `PLBulletPointList` with filled dots |
-| `1. item` (ordered list) | `<ol><li>…</li></ol>` | `PLBulletPointList`, numbered from the list's start number |
-| `> quote` | `<blockquote>…</blockquote>` | `PLBox` with a grey left rule |
-| ` ``` …  ``` ` | `<pre><code>…</code></pre>` | indented block in monospace font |
-| `---` (thematic break) | `<hr>` | thin grey line |
-| GFM table | `<table class="phlox-table">…</table>` | `PLTable`; the header row repeats on every page; columns share the width in proportion to their longest content |
-| Image `![alt](url)` | `<img src="…" alt="…">` | `PLImage` as a standalone block when it is alone in its paragraph (PNG, JPEG, GIF); an image inside running text is skipped in PDF |
-| `{{pagebreak}}` | `<div style="page-break-after:always"></div>` | `PLPageBreak` |
-| `{{group:name}}` … `{{end}}` | `<div class="phlox-name">` | `PLVBox` in a `PLBox`, styled with the block style `name` |
-| `{{row:name}}` … `{{end}}` | `<div class="phlox-row phlox-name">`, laid out as a CSS grid | `PLHBox`; one column per cell group |
-| `{{class:name}}` before a block (or before a table row) | class `phlox-name` on the next block / table row | fill and text colour from `PdfRenderContext.putBlockStyle (name, new PdfBlockStyle (fill, text))` |
+| Template construct | HTML | PDF (via `ph-pdf-layout`) | Plain text |
+|---|---|---|---|
+| `# title` | `<h1 class="phlox-title">title</h1>` | `PLRichText`, bold 18 pt | the text, underlined with `=` |
+| `## title` | `<h2 class="phlox-section-title">title</h2>` | `PLRichText` with `headerFont` and a grey rule below | the text, underlined with `-` |
+| `### title` | `<h3 class="phlox-subsection-title">title</h3>` | `PLRichText`, bold body font | the text |
+| Paragraph | `<p>…</p>` | `PLRichText` populated from ph-pdf-layout's CommonMark inline parser | the text, wrapped at the line width (default 80) |
+| `**bold**` | `<strong>` | bold run inside `PLRichText` | the text, without markers |
+| `*italic*` | `<em>` | italic run inside `PLRichText` | the text, without markers |
+| `~~strike~~` (GFM) | `<s>` | strikethrough run inside `PLRichText` | the text, without markers |
+| `` `code` `` | `<code>` | Courier (standard 14 font) run inside `PLRichText` | the text, without markers |
+| `[text](uri)` | `<a href="uri">text</a>` | link inside `PLRichText` for `http`, `https`, `mailto`, `tel`, `ftp`, `ftps`; other targets (e.g. `attachment:…`) stay plain text | `text (uri)` for `http`, `https`, `mailto` (just `text` when it already shows the target); other targets stay plain text |
+| `<https://…>` (autolink) | `<a href="…">…</a>` | link, as above | the URL |
+| `- item` (unordered list) | `<ul><li>…</li></ul>` | `PLBulletPointList` with filled dots | `- item`, following lines indented |
+| `1. item` (ordered list) | `<ol><li>…</li></ol>` | `PLBulletPointList`, numbered from the list's start number | `1. item`, numbered from the list's start number |
+| `> quote` | `<blockquote>…</blockquote>` | `PLBox` with a grey left rule | indented by two spaces |
+| ` ``` …  ``` ` | `<pre><code>…</code></pre>` | indented block in monospace font | the lines as they are |
+| `---` (thematic break) | `<hr>` | thin grey line | a line of `-` as wide as the line width |
+| GFM table | `<table class="phlox-table">…</table>` | `PLTable`; the header row repeats on every page; columns share the width in proportion to their longest content | aligned columns, a dashed line under the header; never wrapped |
+| Image `![alt](url)` | `<img src="…" alt="…">` | `PLImage` as a standalone block when it is alone in its paragraph (PNG, JPEG, GIF); an image inside running text is skipped in PDF | `[alt]` |
+| `{{pagebreak}}` | `<div style="page-break-after:always"></div>` | `PLPageBreak` | a line of `-` as wide as the line width |
+| `{{group:name}}` … `{{end}}` | `<div class="phlox-name">` | `PLVBox` in a `PLBox`, styled with the block style `name` | the content |
+| `{{row:name}}` … `{{end}}` | `<div class="phlox-row phlox-name">`, laid out as a CSS grid | `PLHBox`; one column per cell group | the groups stacked |
+| `{{class:name}}` before a block (or before a table row) | class `phlox-name` on the next block / table row | fill and text colour from `PdfRenderContext.putBlockStyle (name, new PdfBlockStyle (fill, text))` | no effect |
 
 ## Limitations
 
@@ -386,7 +393,7 @@ A direct consequence of "CommonMark is the grammar":
 - **No inline color**, **no inline underline**, **no inline font size**, **no inline background color** — CommonMark doesn't define them, and we explicitly choose not to add custom inline extensions. Use `{{class:...}}` on the enclosing block, a `setCustomStylesheet(...)` (HTML only), or the body/header font setters (PDF only).
 - **No nested block content inside table cells** — GFM tables permit inline-only cell content. A multi-paragraph cell isn't expressible. This matches `PLTable`'s capabilities and the EU "Common View" stylesheet conventions for invoices.
 - **No subscript / superscript** — CommonMark has neither. Use Unicode (`m²`, `H₂O`) when needed.
-- **No raw HTML pass-through** — raw HTML in a template is emitted as escaped text in both media, so templates cannot inject markup. The one exception is `<br>`, which is a line break; it is the only way to break a line inside a table cell.
+- **No raw HTML pass-through** — raw HTML in a template is emitted as escaped text in HTML and PDF (and as text in plain text), so templates cannot inject markup. The one exception is `<br>`, which is a line break; it is the only way to break a line inside a table cell.
 - **No template includes / partials** — JMustache supports partials (`{{> name}}`); we leave them disabled in 0.4.0 to keep templates single-file. May relax in a later milestone.
 
 When a template uses an unsupported construct the engine fails fast at parse time with a precise location, not at render time.
@@ -416,10 +423,11 @@ Each stage is independently testable:
 | `phlox-template` | `org.commonmark:commonmark-ext-gfm-strikethrough` | 0.22.0 | ~10 KB | BSD-2-Clause |
 | `phlox-html` | `phlox-template` (compile) | (this project) | — | Apache 2.0 |
 | `phlox-pdf` | `phlox-template` (compile) + (existing) `ph-pdf-layout` + `ph-pdf-layout-richtext` | 8.3.5 | ~70 KB | (unchanged) | Apache 2.0 |
+| `phlox-text` | `phlox-template` (compile) | (this project) | — | Apache 2.0 |
 
 No JRuby, no servlet container, no template-engine framework. All four new third-party deps are pure Java and version-stable.
 
-Because `phlox-template` is a compile-scope dependency of `phlox-html` and `phlox-pdf`, the four jars are transitively pulled onto the classpath of any consumer of either writer (~225 KB total, ~250 KB with `phlox-template` itself). Consumers who use the writers without ever calling `setTemplate(...)` will load those classes lazily — the runtime cost is effectively zero — but they're on the classpath. Consumers of `phlox-api`, `phlox-ubl`, or `phlox-cii` alone (e.g. an embedding that only parses invoices) get neither `phlox-template` nor its deps.
+Because `phlox-template` is a compile-scope dependency of `phlox-html`, `phlox-pdf` and `phlox-text`, the four jars are transitively pulled onto the classpath of any consumer of either writer (~225 KB total, ~250 KB with `phlox-template` itself). Consumers who use the writers without ever calling `setTemplate(...)` will load those classes lazily — the runtime cost is effectively zero — but they're on the classpath. Consumers of `phlox-api`, `phlox-ubl`, or `phlox-cii` alone (e.g. an embedding that only parses invoices) get neither `phlox-template` nor its deps.
 
 If the classpath cost ever becomes a problem, a future revision can make the dep optional (Maven `<optional>true</optional>`) and load the emitter via `ServiceLoader` — that's a non-breaking change.
 

@@ -7,7 +7,7 @@
 | **User watermark** | Caller, per render, via `RenderContext.setUserWatermark(...)` | "DRAFT", "PRELIMINARY", "COPY", customer-defined labels. Optional — default is none. |
 | **Program watermark** | Distribution (open-source vs commercial), once at startup, via `PhloxProgramWatermark.setInstance(...)` | A small attribution marker that identifies the library and edition. Defaults to an "open source" marker; the commercial distribution replaces or removes it. |
 
-Both watermarks are supported in both HTML and PDF output. They render independently: a PDF can carry a customer-defined "DRAFT" watermark **and** the small library attribution at the same time, without one interfering with the other.
+Both watermarks are supported in HTML and PDF output, and in plain text as the first and the last line. They render independently: a PDF can carry a customer-defined "DRAFT" watermark **and** the small library attribution at the same time, without one interfering with the other.
 
 ## `WatermarkSpec` (phlox-api)
 
@@ -31,7 +31,7 @@ public final class WatermarkSpec
 }
 ```
 
-The same `WatermarkSpec` is consumed by both writers; each one interprets it for its medium. Spec lives in `phlox-api`, so no writer-library types leak through.
+The same `WatermarkSpec` is consumed by all writers; each one interprets it for its medium. Spec lives in `phlox-api`, so no writer-library types leak through.
 
 ## User watermark — `RenderContext.setUserWatermark(...)`
 
@@ -122,14 +122,20 @@ No JavaScript is required. The print-media behaviour for repeating watermarks ac
 
 When both watermarks are present, the user watermark draws first (background-most) and the program watermark draws last (top-most, in the corner). They never overlap because their `EWatermarkPosition`s are different by construction.
 
+### `TextInvoiceWriter`
+
+Plain text has no layers, so both watermarks are lines of text: the user watermark is the first line of the output (`*** DRAFT ***`), the program watermark the last line. Colour, opacity, rotation, font size and position of the `WatermarkSpec` are ignored.
+
 ## CLI exposure (`phlox-cli`)
 
 The CLI exposes user watermark options only — program watermarking is a build-time concern, not a per-invocation one.
 
 ```
-phlox render --in invoice.xml --out invoice.pdf --format pdf \
-             --watermark "DRAFT" --watermark-opacity 0.15 --watermark-rotation -45
+java -jar phlox-cli-full.jar -i invoice.xml -o invoice.pdf -f PDF \
+     --watermark "DRAFT" --watermark-opacity 0.15 --watermark-rotation -45
 ```
+
+Opacity and rotation have no effect on the plain-text output (`-f TEXT`), which only shows the text.
 
 ## What watermarking does **not** do
 

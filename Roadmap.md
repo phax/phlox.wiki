@@ -10,10 +10,10 @@ A box is checked when the headline deliverable is in the repo (code shipped, or 
 - [x] `phlox-api` with the full intermediate model (every BG/BT from [[Domain Model]]), the base `RenderContext`, and the `WatermarkSpec` / `PhloxProgramWatermark` types.
 - [x] `phlox-api` resource bundles for English and German.
 - [x] `phlox-testfiles` module seeded with the curated EN 16931:2017 examples for UBL and CII; folder layout per [[Maven Module Structure]].
-- [ ] `phlox-ubl` reader for UBL 2.1 Invoice + CreditNote with golden-file tests sourced from `phlox-testfiles`.
-  - reader code shipped (`UblInvoiceReader`); golden-file regression suite pending.
-- [ ] `phlox-cii` reader for CII D16B with golden-file tests sourced from `phlox-testfiles`.
-  - reader code shipped (`CiiInvoiceReader`); shape-coverage suite shipped (`CiiInvoiceReaderTest` — one test per corpus tier, asserts every file parses and carries the EN 16931 mandatory fields BT-1/2/5/27/44, BG-22, and at least one BG-25 line; 104 files green); JSON-snapshot golden tests still pending.
+- [x] `phlox-ubl` reader for UBL 2.1 Invoice + CreditNote with golden-file tests sourced from `phlox-testfiles`.
+  - reader code shipped (`UblInvoiceReader`); the reference files of `HtmlMastersTest` and `PdfMastersTest` are the golden files: a change of the reader output shows up as a difference there.
+- [x] `phlox-cii` reader for CII D16B with golden-file tests sourced from `phlox-testfiles`.
+  - reader code shipped (`CiiInvoiceReader`); shape-coverage suite shipped (`CiiInvoiceReaderTest` — one test per corpus tier, asserts every file parses and carries the EN 16931 mandatory fields BT-1/2/5/27/44, BG-22, and at least one BG-25 line; 104 files green); the golden files are the reference files of `HtmlMastersTest` and `PdfMastersTest`, as for UBL.
 - [x] `phlox-html` writer + `HtmlRenderContext` with golden-file tests in both languages. Watermarking implemented via embedded CSS (`position: fixed`, `@media print`) — see [[Watermarking]].
   - writer + CSS-based watermarking shipped (`HtmlInvoiceWriter`); golden-file tests in `en` / `de` by `HtmlMastersTest` (byte comparison, the HTML output is deterministic).
 - [x] `phlox-pdf` writer + `PdfRenderContext` with visual-regression baseline in both languages. Watermarking implemented via a `ph-pdf-layout` page decorator drawing rotated `PLText`.
@@ -52,7 +52,7 @@ A box is checked when the headline deliverable is in the repo (code shipped, or 
 - [x] `HtmlTemplateEmitter` and `PdfTemplateEmitter`. PDF inline styling uses `ph-pdf-layout-richtext`; `PdfRenderContext.putBlockStyle (name, PdfBlockStyle)` sets fill and text colour of `{{class:name}}` blocks and rows.
 - [x] `phlox-cli --template default|classpath:<path>|<file>`.
 - [x] Reference files (masters) for HTML and PDF, see [[Output Writers]]. The corpus smoke tests with content assertions stay.
-- [ ] PDF template limits: images inside running text are skipped, SVG logos are not supported, a heading can end up alone at the bottom of a page, and the first words of a section can end up on one page and the rest on the next. A table row is never cut in two and the payment block is kept on one page with the block style key `keepTogether`.
+- [x] PDF template limits documented in [[Output Writers]] (known limits of the `PdfInvoiceWriter`): images inside running text are skipped, SVG logos are not supported, a heading can end up alone at the bottom of a page, and the first words of a section can end up on one page and the rest on the next.
 
 ## 0.4.1 — Styling and sample coverage
 
@@ -66,12 +66,14 @@ A box is checked when the headline deliverable is in the repo (code shipped, or 
 - [x] Fixed: the HTML page declares UTF-8 (`<meta charset>`), so that a browser shows umlauts, Cyrillic and Greek correctly when it opens the file.
 - [x] Decided: the PDF keeps the standard fonts as default. A Bulgarian or Greek invoice needs a custom font (`PdfFontFamily`, `pdf.fonts` in a theme, `--font` in the CLI).
 - [x] Comparison against reference files: 20 invoices (both editions and syntaxes, credit notes, attachments, allowances, 120 lines, Cyrillic and Greek, yen) in EN and DE, plus one with a logo, with the default layout, for HTML and PDF. `HtmlMastersTest`, `PdfMastersTest`.
-- [ ] Reference files for the blue theme (the theme lives in `phlox-cli`, the masters tests in `phlox-html` and `phlox-pdf`).
+- [x] Decided: no reference files for the blue theme. It only demonstrates the styling and is covered by `BlueThemeTest`.
 - [x] The German reference files contain the German names of the code lists of `en16931-basics`.
 
 ## 0.5.0 — Plain-text output
 
-- [ ] `phlox-text` — plain-text renderer (handy for accessibility and email previews). Consumes the same template AST as HTML/PDF; inline styling markers are stripped.
+- [x] `phlox-text` — plain-text renderer (handy for accessibility and email previews). Consumes the same template AST as HTML/PDF; inline styling markers are stripped.
+  - `TextInvoiceWriter`, `TextRenderContext` (line width) and `TextTemplateEmitter`: tables in aligned columns, paragraphs wrapped at 80 characters, groups and rows stacked, images as their alternative text, watermarks as the first and last line. See [[Output Writers]].
+  - Reference files of 20 invoices in EN and DE plus one with a logo (`TextMastersTest`); `phlox-cli --format TEXT`.
 
 ## Future / unscheduled
 

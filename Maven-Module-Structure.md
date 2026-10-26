@@ -18,6 +18,7 @@ graph TD
     theme[phlox-theme]
     html[phlox-html]
     pdf[phlox-pdf]
+    text[phlox-text]
     cli[phlox-cli]
     testfiles[phlox-testfiles]
 
@@ -28,6 +29,7 @@ graph TD
     theme     --> parent
     html      --> parent
     pdf       --> parent
+    text      --> parent
     cli       --> parent
     testfiles --> parent
 
@@ -42,16 +44,21 @@ graph TD
     pdf       --> api
     pdf       --> template
     pdf       --> theme
+    text      --> api
+    text      --> template
+    text      --> theme
 
     cli  --> ubl
     cli  --> cii
     cli  --> html
     cli  --> pdf
+    cli  --> text
 
     ubl  -. test scope .-> testfiles
     cii  -. test scope .-> testfiles
     html -. test scope .-> testfiles
     pdf  -. test scope .-> testfiles
+    text -. test scope .-> testfiles
 ```
 
 Arrows mean "depends on" (solid = compile, dotted = test-scope). Notice that **no reader depends on a writer and vice versa** — they only share `phlox-api`. This is what lets a caller pull only HTML rendering for UBL onto its classpath, leaving `ph-cii` and `ph-pdf-layout` out. Writers additionally depend on `phlox-template`, which holds the JMustache + commonmark-java machinery and the default `.ptpl` resource — see [[Template Language]].
@@ -79,7 +86,7 @@ The contract layer. Contains:
 - **Intermediate model:** `PhloxInvoice` and all `Phlox*` child types (one per BG, plus reusable value objects). See [[Domain Model]].
 - **SPIs:**
   - `IInvoiceReader<SRC>` — implemented by `phlox-ubl` and `phlox-cii`.
-  - `IInvoiceWriter<O>` — implemented by `phlox-html` and `phlox-pdf`.
+  - `IInvoiceWriter<O>` — implemented by `phlox-html`, `phlox-pdf` and `phlox-text`.
   - `IPhloxLabelResolver` — default implementation included; can be replaced.
   - `IPhloxTemplate` — implemented by `phlox-template` (small marker interface so `AbstractRenderContext.setTemplate(...)` stays in `phlox-api` without pulling JMustache or commonmark-java).
 - **Render context:** `RenderContext`, `PhloxFormatOptions`.
@@ -130,7 +137,7 @@ Holds everything that turns a `.ptpl` source file plus a `PhloxInvoice` into a r
 
 **Dependencies:** `phlox-api`, `com.samskivert:jmustache`, `org.commonmark:commonmark`, `org.commonmark:commonmark-ext-gfm-tables`, `org.commonmark:commonmark-ext-gfm-strikethrough`. No HTML or PDF libraries — those live in the emitter modules.
 
-**Why a separate module:** code organization and reuse — the parser, the Mustache-to-`PhloxInvoice` adapter, and the default `.ptpl` are shared by both writers, so they belong in one place. It also draws a clean line between the template engine and the model: `phlox-template` depends on `phlox-api` but the reverse is not true, so the model stays free of JMustache/commonmark-java types. A consumer who only reads invoices (`phlox-api` + `phlox-ubl` or `phlox-cii`) does not pick up the template-engine jars at all; a consumer who writes invoices via `phlox-html` or `phlox-pdf` does pick them up transitively (~225 KB total), even if they never call `setTemplate(...)`.
+**Why a separate module:** code organization and reuse — the parser, the Mustache-to-`PhloxInvoice` adapter, and the default `.ptpl` are shared by all writers, so they belong in one place. It also draws a clean line between the template engine and the model: `phlox-template` depends on `phlox-api` but the reverse is not true, so the model stays free of JMustache/commonmark-java types. A consumer who only reads invoices (`phlox-api` + `phlox-ubl` or `phlox-cii`) does not pick up the template-engine jars at all; a consumer who writes invoices via `phlox-html` or `phlox-pdf` does pick them up transitively (~225 KB total), even if they never call `setTemplate(...)`.
 
 ### `phlox-theme`
 
@@ -166,21 +173,34 @@ Renders a `PhloxInvoice` to PDF.
 
 **Dependencies:** `phlox-api`, `phlox-template`, `com.helger:ph-pdf-layout`, `com.helger:ph-pdf-layout-richtext`.
 
+### `phlox-text`
+
+Renders a `PhloxInvoice` to plain text, e.g. for accessibility or the preview of an email.
+
+**Contains:**
+
+- `TextInvoiceWriter implements IInvoiceWriter<TextRenderContext>` (returns a `String` or writes UTF-8 to an `OutputStream`).
+- `TextRenderContext` — adds the line width (`setLineWidth`, default 80, 0 = no wrapping); `applyTheme` applies only the `common` part of a theme.
+- `TextTemplateEmitter` — walks the CommonMark tree of a `PhloxTemplateAst` and produces the text: inline styling is stripped, tables are laid out in aligned columns, groups and rows are stacked. See [[Output Writers]].
+
+**Dependencies:** `phlox-api`, `phlox-template`, `phlox-theme`. No third-party library of its own.
+
 ### `phlox-cli`
 
 A command-line wrapper. Picocli-based, shaded into a fat JAR for `java -jar` use.
 
-**Synopsis (proposed):**
+**Synopsis:**
 
 ```
-phlox render --in invoice.xml --out invoice.html --format html --lang de
-phlox render --in invoice.xml --out invoice.pdf  --format pdf  --lang en
-phlox render --in invoice.xml                    --format html  # to stdout
+java -jar phlox-cli-full.jar -i invoice.xml -o invoice.html -l de
+java -jar phlox-cli-full.jar -i invoice.xml -o invoice.pdf  -f PDF -l en
+java -jar phlox-cli-full.jar -i invoice.xml -o invoice.txt  -f TEXT
+java -jar phlox-cli-full.jar -i invoice.xml -f TEXT        # to stdout (HTML and TEXT only)
 ```
 
 Auto-detects source syntax (UBL vs CII) from the root element.
 
-**Dependencies:** `phlox-ubl`, `phlox-cii`, `phlox-html`, `phlox-pdf`, `picocli`. Produces `phlox-cli/target/phlox-cli-full.jar` via the Maven shade plugin, matching the layout of `en16931-cii2ubl-cli`.
+**Dependencies:** `phlox-ubl`, `phlox-cii`, `phlox-html`, `phlox-pdf`, `phlox-text`, `picocli`. Produces `phlox-cli/target/phlox-cli-full.jar` via the Maven shade plugin, matching the layout of `en16931-cii2ubl-cli`.
 
 ### `phlox-testfiles`
 

@@ -2,12 +2,13 @@
 
 See also [[Styling]] for a walk-through with a complete example.
 
-A **theme** is a JSON file that defines the layout parameters of the HTML and the PDF output: colours, fonts, page size, margins, the look of the blocks of the template, and the defaults of the render context (language, formats, template, logo, watermark). One file serves both outputs.
+A **theme** is a JSON file that defines the layout parameters of the HTML and the PDF output: colours, fonts, page size, margins, the look of the blocks of the template, and the defaults of the render context (language, formats, template, logo, watermark). One file serves both outputs. The plain-text output uses only the `common` part, because colours, fonts and pages have no meaning in plain text.
 
 ```java
 final PhloxTheme aTheme = PhloxThemeReader.read (Path.of ("my-theme.json"));
 final HtmlRenderContext aHtmlCtx = new HtmlRenderContext ().applyTheme (aTheme);
 final PdfRenderContext aPdfCtx = new PdfRenderContext ().applyTheme (aTheme);
+final TextRenderContext aTextCtx = new TextRenderContext ().applyTheme (aTheme);
 ```
 
 From the command line: `--theme my-theme.json`. The other options of the command line (`--lang`, `--template`, `--logo`, `--watermark`) win over the theme.
@@ -40,7 +41,7 @@ The default layout takes its colours from seven variables. Define them in a them
 
 The HTML writer writes all variables into the page as CSS custom properties (`:root{--brand:#8a1538;}`), after the default stylesheet and before a custom one, so a custom stylesheet can use them too.
 
-## `common` - both outputs
+## `common` - all outputs
 
 | Key | Value |
 |-----|-------|

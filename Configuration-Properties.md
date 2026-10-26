@@ -9,7 +9,8 @@ This page lists every knob a caller can turn.
 ```
 AbstractRenderContext       (phlox-api — syntax-neutral knobs only; abstract)
    ├─ HtmlRenderContext     (phlox-html — adds CSS/stylesheet options)
-   └─ PdfRenderContext      (phlox-pdf  — adds page-size/margin/font options)
+   ├─ PdfRenderContext      (phlox-pdf  — adds page-size/margin/font options)
+   └─ TextRenderContext     (phlox-text — adds the line width)
 ```
 
 Each writer's `write(...)` accepts its own context subtype, so the compiler rejects accidental mixups like passing a `PdfRenderContext` to the HTML writer. The base class lives in `phlox-api` so it never pulls `ph-pdf-layout` or `ph-oton-html` types onto the API classpath.
@@ -22,7 +23,7 @@ Shared by every writer.
 |--------|------|---------|--------|
 | `setLocale(Locale)` | `Locale` | `Locale.ENGLISH` | Selects the resource bundle for labels and the formatter for dates/amounts/percents. See [[Localization]]. |
 | `setFormatOptions(PhloxFormatOptions)` | `PhloxFormatOptions` | `PhloxFormatOptions.defaults()` | Per-call overrides for date pattern, number grouping, currency-symbol position. |
-| `setLogo(PhloxAttachment)` | `PhloxAttachment` | `null` | Image to draw in the header. Each writer adapts it to its medium (HTML data-URI, PDF `PLImage`). |
+| `setLogo(PhloxAttachment)` | `PhloxAttachment` | `null` | Image to draw in the header. Each writer adapts it to its medium (HTML data-URI, PDF `PLImage`, plain text the alternative text, e.g. `[Logo]`). |
 | `setLabelResolver(IPhloxLabelResolver)` | `IPhloxLabelResolver` | `DefaultPhloxLabelResolver` | Replace the resource-bundle lookup with a custom one (useful for branding). |
 | `setAnnotateBtIDs(boolean)` | `boolean` | `false` | When true, every label is suffixed with its EN 16931 ID (`Invoice number [BT-1]`). Debug aid. |
 | `setUserWatermark(WatermarkSpec)` | `WatermarkSpec` | `null` | A caller-defined watermark drawn on every page ("DRAFT", "PRELIMINARY", ...). Separate from the library's program watermark. See [[Watermarking]]. |
@@ -63,6 +64,16 @@ Inherits all `RenderContext` knobs and adds:
 | `putBlockStyle(String, PdfBlockStyle)` | `PdfBlockStyle` (fill and text `PLColor`, both optional) | `totals-due` → light grey fill | Look of the template blocks and table rows marked with `{{class:name}}`. A class without a style is logged at WARN and rendered unstyled. Only used in template mode. |
 
 These setters expose `ph-pdf-layout` types directly — fine because `PdfRenderContext` lives in `phlox-pdf`, which already depends on that library.
+
+## `TextRenderContext` (phlox-text)
+
+Inherits all `RenderContext` knobs and adds:
+
+| Setter | Type | Default | Effect |
+|--------|------|---------|--------|
+| `setLineWidth(int)` | `int` (&ge; 0) | `80` | Width in characters at which paragraphs are wrapped; `0` means no wrapping. Tables are never wrapped. |
+
+`applyTheme (PhloxTheme)` applies only the `common` part of a theme.
 
 ## `PhloxFormatOptions`
 

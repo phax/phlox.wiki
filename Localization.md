@@ -85,7 +85,7 @@ public interface IPhloxLabelResolver
 
 public final class DefaultPhloxLabelResolver implements IPhloxLabelResolver
 {
-  // ResourceBundle-backed; used by both writers when none is supplied.
+  // ResourceBundle-backed; used by all writers when none is supplied.
 }
 ```
 

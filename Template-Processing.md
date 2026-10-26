@@ -3,7 +3,7 @@
 This page is the **implementation companion** to [[Template Language]]. That page defines the `.ptpl` grammar;
 this one describes the engine that turns a `.ptpl` source file plus a `PhloxInvoice` into rendered output.
 
-> **Status:** All stages are implemented in 0.4.0: localize, substitute, parse + post-pass, and the HTML and PDF emitters. There are no golden-file or visual-regression baselines yet; the tests are corpus smoke tests with content assertions.
+> **Status:** All stages are implemented: localize, substitute, parse + post-pass, and the HTML and PDF emitters (0.4.0) and the plain-text emitter (0.5.0). Besides the corpus smoke tests with content assertions, the output of each emitter is compared with reference files (`HtmlMastersTest`, `PdfMastersTest`, `TextMastersTest`).
 
 ## Pipeline overview
 
@@ -94,8 +94,8 @@ Every stage produces an immutable, cacheable artifact. The shape of the cache ke
 | `PhloxTemplate` | `PhloxTemplate.fromString/Classpath/File` | the source path | per process — typically one per template |
 | `PhloxLocalizedTemplate` | `PhloxTemplate.localize(Locale)` (stage 0 + 0a) | template + locale + label-resolver identity | very high for a server: N templates × M locales is small |
 | substituted `String` (CommonMark) | `localized.renderSubstituted(invoice, ctx)` (stage 1) | localized + invoice + context | low — invoice-specific. Cache only when an upstream layer pre-computes invoices that will be re-rendered |
-| `PhloxTemplateAst` | `localized.renderAst(invoice, ctx)` (stages 1 + 2 + 2a) | same as above + image-bag identity | low for the same reason; high when the same invoice is rendered to BOTH HTML and PDF — the AST is reused across both emitters |
-| rendered HTML / PDF | `HtmlInvoiceWriter` / `PdfInvoiceWriter` (stage 3) | same as AST + format flags | one-shot; callers cache the bytes themselves if needed |
+| `PhloxTemplateAst` | `localized.renderAst(invoice, ctx)` (stages 1 + 2 + 2a) | same as above + image-bag identity | low for the same reason; high when the same invoice is rendered to more than one format (HTML, PDF, plain text) — the AST is reused across them emitters |
+| rendered HTML / PDF / text | `HtmlInvoiceWriter` / `PdfInvoiceWriter` / `TextInvoiceWriter` (stage 3) | same as AST + format flags | one-shot; callers cache the bytes themselves if needed |
 
 The biggest practical win is `PhloxLocalizedTemplate`: every `{{label:…}}` lookup happens once at `localize()` time and the result is interpolated into the source. A server rendering the same template in the same locale for N invoices pays the label-resolver cost once instead of N × `labelCount` times.
 
@@ -264,7 +264,7 @@ A `PhloxTemplateAst` value object holding:
 
 Each writer module ships an emitter that extends `AbstractPhloxAstVisitor` (`phlox-template`). The base class owns the one mapping from a node type to a handler: it has an abstract `visitXxx` method for every block node (heading, paragraph, lists, block quote, code blocks, thematic break, table, block-level image, HTML block, `PhloxGroupNode`, `PhloxPageBreakNode`) and for every inline node (text, soft and hard line break, emphasis, strong emphasis, strikethrough, code, link, inline image, inline HTML). A node type that is added to the base class therefore fails to compile in every emitter until the emitter handles it, so the output formats cannot drift apart.
 
-Block nodes are dispatched with `visitBlock` / `visitBlockChildren` and inline nodes with `visitInline` / `visitInlineChildren`. Each emitter chooses the type of the context that is passed down while it walks the tree: the HTML emitter passes the parent `HCNode`, the PDF emitter passes a sink for the block objects and a list of markup lines for the inline nodes. The children of a node are visited by its handler, not automatically, and the handlers of lists and tables walk their items, rows and cells themselves. A node of a type without a handler (for example a link reference definition) is logged as a warning by `visitUnknownBlock` / `visitUnknownInline`; its children are still visited.
+Block nodes are dispatched with `visitBlock` / `visitBlockChildren` and inline nodes with `visitInline` / `visitInlineChildren`. Each emitter chooses the type of the context that is passed down while it walks the tree: the HTML emitter passes the parent `HCNode`, the PDF emitter passes a sink for the block objects and a list of markup lines for the inline nodes, the text emitter passes a sink for blocks of lines and a `StringBuilder` for the inline nodes. The children of a node are visited by its handler, not automatically, and the handlers of lists and tables walk their items, rows and cells themselves. A node of a type without a handler (for example a link reference definition) is logged as a warning by `visitUnknownBlock` / `visitUnknownInline`; its children are still visited.
 
 The emitters differ only in the output API.
 
@@ -332,6 +332,28 @@ Text of table cells is not vertically splittable, so a table moves whole rows to
 ### Block styles
 
 A `{{class:name}}` hint (before a block, or before a table row) is looked up with `PdfRenderContext.getBlockStyle(name)`. A `PdfBlockStyle` holds an optional fill colour and an optional text colour. The default context registers one style, `totals-due` (light grey fill). Add your own with `PdfRenderContext.putBlockStyle("warn", new PdfBlockStyle(PLColor.YELLOW, PLColor.RED))`. A class without a style is logged at WARN and rendered unstyled.
+
+### `TextTemplateEmitter` (phlox-text)
+
+Walks the AST and builds plain text. The block handlers add blocks of lines to a sink (the blocks are separated by an empty line); the inline handlers append to a `StringBuilder`, with `\n` for a line break.
+
+| AST node | Plain text |
+|---|---|
+| `Heading(level=1)` / `Heading(level=2)` | The text, underlined with `=` / `-` |
+| `Heading(level=3..6)` | The text |
+| `Paragraph` | The text, wrapped at `TextRenderContext.getLineWidth()` |
+| `BulletList` / `OrderedList` | `- ` / `n. ` in front of each item (numbers from the list's start number); the item content is indented by the width of the marker and wrapped at the remaining width |
+| `BlockQuote` | Indented by two spaces |
+| `FencedCodeBlock` / `IndentedCodeBlock` / `HtmlBlock` | The literal lines |
+| `Table` | Aligned columns (two spaces apart, width of the longest line), aligned as in the AST; a dashed line under a header row with text; a cell with `<br>` takes several lines. Not wrapped |
+| `ThematicBreak` / `PhloxPageBreakNode` | A line of `-` as wide as the line width (80 if the width is unlimited) |
+| `Image` | `[alt text]`; an unresolved `attachment:` image is left out |
+| `PhloxGroupNode` | The children, stacked |
+| `StrongEmphasis` / `Emphasis` / `Strikethrough` / `Code` | The text only |
+| `Link` | The text, then ` (destination)` for `http`, `https` and `mailto` unless the text already shows it |
+| `SoftLineBreak` / `HardLineBreak` / `<br>` | A line break |
+
+Block classes (`{{class:name}}`) are ignored.
 
 ## Threading and caching
 
@@ -438,4 +460,4 @@ Stages 0 and 0a are amortised by the localize cache — for a server rendering t
 - [[Domain Model]] — the BG/BT inventory the Mustache adapter resolves against, plus the semantic-type vocabulary that picks the default formatter.
 - [[Localization]] — `IPhloxLabelResolver` and the resource bundles `{{label:…}}` reads from.
 - [[Configuration Properties]] — `setTemplate(...)` on `AbstractRenderContext`.
-- [[Maven Module Structure]] — where each pipeline stage lives (`phlox-template`, `phlox-html`, `phlox-pdf`).
+- [[Maven Module Structure]] — where each pipeline stage lives (`phlox-template`, `phlox-html`, `phlox-pdf`, `phlox-text`).

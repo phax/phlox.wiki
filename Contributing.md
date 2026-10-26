@@ -41,10 +41,10 @@ See the project root coding rules for the complete list.
 
 - **Unit tests:** JUnit 4 (matches the rest of the Helger stack).
 - **Reader tests:** every example file of the corpus must parse without errors; the 2026 terms are spot-checked on the `d25a-new-*` files.
-- **Writer tests:** corpus smoke tests for HTML and PDF, with and without a template (EN and DE), plus content assertions. The PDF tests read the PDF back with PDFBox.
+- **Writer tests:** corpus smoke tests for HTML, PDF and plain text, with and without a template (EN and DE), plus content assertions. The PDF tests read the PDF back with PDFBox.
 - **Label tests:** every BG/BT key exists in the English and the German bundle.
 - **CLI tests:** `PhloxCliTest` runs the command line through picocli.
-- Golden-file HTML and PDF visual-regression baselines do not exist yet (see [[Roadmap]]).
+- **Reference files:** `HtmlMastersTest`, `PdfMastersTest` and `TextMastersTest` compare the output of 20 invoices in EN and DE with the files in `src/test/resources/masters`. After an intended change of the output, write them again with `-Dphlox.updateMasters=true` and review the `git diff`.
 
 ## PRs
 

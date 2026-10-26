@@ -16,11 +16,11 @@ public interface IInvoiceWriter <O, CTX extends RenderContext>
 
 Each writer binds its own `CTX` type so the compiler rejects accidental mixups (e.g. passing a `PdfRenderContext` to the HTML writer).
 
-The base `RenderContext` lives in `phlox-api` and carries only the syntax-neutral knobs (locale, label resolver, logo, format options, annotate-IDs, and an optional `IPhloxTemplate` for layout customization — see [[Template Language]]). Output-specific extras live on subclasses defined alongside the writer: `HtmlRenderContext` in `phlox-html`, `PdfRenderContext` in `phlox-pdf`. See [[Configuration Properties]] for the full setter inventory.
+The base `RenderContext` lives in `phlox-api` and carries only the syntax-neutral knobs (locale, label resolver, logo, format options, annotate-IDs, and an optional `IPhloxTemplate` for layout customization — see [[Template Language]]). Output-specific extras live on subclasses defined alongside the writer: `HtmlRenderContext` in `phlox-html`, `PdfRenderContext` in `phlox-pdf`, `TextRenderContext` in `phlox-text`. See [[Configuration Properties]] for the full setter inventory.
 
 ## Layout
 
-Both writers render through a template, so an HTML and a PDF rendering of the same invoice look like cousins. Without `RenderContext.setTemplate (...)` the writers use the default template, `PhloxTemplate.getDefault ()`. A caller who needs a different structure supplies a `.ptpl` and the writers walk that instead - see [[Template Language]].
+All writers render through the same template, so the HTML, PDF and plain-text renderings of an invoice show the same content in the same order. Without `RenderContext.setTemplate (...)` the writers use the default template, `PhloxTemplate.getDefault ()`. A caller who needs a different structure supplies a `.ptpl` and the writers walk that instead - see [[Template Language]].
 
 The default template is laid out as follows:
 
@@ -73,11 +73,60 @@ Built on `ph-pdf-layout`:
 - Fonts: `com.helger.pdflayout.spec.FontSpec` instances on `PdfRenderContext` (`setBodyFont`, `setHeaderFont`, `setTableHeaderFont`). Defaults: Helvetica 10pt body, Helvetica-Bold 12pt section headings. The font family (`setFontFamily`, or `pdf.fonts` in a theme) replaces Helvetica by embedded fonts; this is needed for text that is not Western European, see [[Styling]].
 - Rendering: `PageLayoutPDF.renderTo(outputStream)` or `.renderTo(file)`.
 
-**Page break policy:** `ph-pdf-layout` handles line-wrapping inside `PLTable` automatically; the writer adds explicit `PLPageBreak` only before the invoice-line table when the header would otherwise crowd it.
+**Page break policy:** `ph-pdf-layout` breaks the pages itself. The writer adds a `PLPageBreak` only for a `{{pagebreak}}` of the template. On top of that:
+
+- A table row is never cut in two, and the header row of a table repeats on every page.
+- A `{{row:}}` (the columns side by side) is kept on one page.
+- A `{{group:}}` whose block style has `keepTogether` (the default `pay` style) moves to the next page instead of being split.
+
+**Known limits:**
+
+| Limit | Effect | Workaround |
+|---|---|---|
+| Images inside running text | An image that shares its paragraph with text is skipped; only an image that stands alone in its paragraph is drawn. | Put the image in a paragraph of its own. |
+| Image formats | Only raster images that `javax.imageio` reads (PNG, JPEG, GIF, BMP) are drawn. An SVG logo (or any other format) is skipped with a warning in the log. | Convert the logo to PNG. |
+| Heading at the bottom of a page | A heading is not kept with the block that follows it, so it can end up alone at the bottom of a page. | `{{pagebreak}}` before the heading, or a `{{group:}}` with `keepTogether` around the heading and its block. |
+| Text split across pages | A paragraph can be split between two pages, so the first words of a section can end up on one page and the rest on the next. | Same as for headings. |
+
+The HTML writer has none of these limits: the browser lays out the page, and an `<img>` takes any format the browser shows.
+
+### `TextInvoiceWriter` (module `phlox-text`)
+
+`implements IInvoiceWriter <TextRenderContext>`. Produces plain text, e.g. for accessibility or the preview of an email.
+
+```java
+final TextRenderContext aCtx = new TextRenderContext ().setLocale (Locale.GERMAN).setLineWidth (72);
+final String sText = new TextInvoiceWriter ().writeAsString (aInvoice, aCtx);
+// or, UTF-8 encoded
+new TextInvoiceWriter ().writeTo (aInvoice, aCtx, aOutputStream);
+```
+
+It renders the same template as HTML and PDF; `TextTemplateEmitter` turns the template into text:
+
+| Template element | Plain text |
+|---|---|
+| Strong, emphasis, strikethrough, inline code | The text only, without markers |
+| Heading level 1 / 2 | The text, underlined with `=` / `-` |
+| Heading level 3 and below | The text |
+| Paragraph | Wrapped at `TextRenderContext.getLineWidth ()` (default 80, 0 = no wrapping); a line break in the template is a line break in the output |
+| GFM table | Aligned columns, two spaces apart, aligned as in the template (`---:` right); a dashed line under the header; a header row without text (key-value tables) is left out; `<br>` in a cell starts a new line in the cell. Tables are never wrapped |
+| Bullet / ordered list | `- ` / `1. ` in front of each item; the following lines are indented |
+| Block quote | Indented by two spaces |
+| Link | The text, followed by the destination in brackets unless the text already shows it (`mailto:` is left out) |
+| Image | The alternative text in brackets, e.g. `[Logo]`; an attachment that is not set (no logo) is left out |
+| `{{group:}}`, `{{row:}}` | Stacked: plain text has no columns |
+| `---`, `{{pagebreak}}` | A line of `-` as wide as the line width |
+| `{{class:name}}` | No effect |
+
+Blocks are separated by one empty line, the line separator is `\n`, and the text ends with a line separator. The user watermark is the first line (`*** DRAFT ***`), the program watermark the last line.
+
+A theme applies only its `common` part (`TextRenderContext.applyTheme`); colours, fonts and the `html` and `pdf` parts have no meaning in plain text.
+
+In the CLI: `--format TEXT`, written to stdout when `--out` is omitted.
 
 ## Locale-aware formatting
 
-Both writers route every formatted value through `PhloxFormat` helpers in `phlox-api`:
+All writers route every formatted value through `PhloxFormat` helpers in `phlox-api`:
 
 | Value type | Helper | Behaviour |
 |------------|--------|-----------|
@@ -90,7 +139,7 @@ This is the only place where `Locale` enters the call graph. Models contain raw 
 
 ## Label lookup
 
-Both writers fetch human-readable text from a `IPhloxLabelResolver` whose default implementation reads a Java `ResourceBundle`. Keys are EN 16931 IDs (`BT-1`, `BG-4`, etc.) plus a small set of compound keys for sub-section titles. See [[Localization]] for the full list and the resource-bundle layout.
+All writers fetch human-readable text from a `IPhloxLabelResolver` whose default implementation reads a Java `ResourceBundle`. Keys are EN 16931 IDs (`BT-1`, `BG-4`, etc.) plus a small set of compound keys for sub-section titles. See [[Localization]] for the full list and the resource-bundle layout.
 
 `RenderContext.m_bAnnotateBtIDs` (default `false`) wraps every label with its BT/BG identifier for debugging:
 
@@ -101,7 +150,7 @@ Rechnungsnummer →  Rechnungsnummer [BT-1]
 
 ## Watermarks
 
-Both writers honour `RenderContext.setUserWatermark(...)` and the static `PhloxProgramWatermark`. In HTML this is implemented via embedded CSS (`position: fixed`, `@media print`); in PDF via a `ph-pdf-layout` page decorator that draws rotated `PLText` over every page. Full design in [[Watermarking]].
+All writers honour `RenderContext.setUserWatermark(...)` and the static `PhloxProgramWatermark`. In HTML this is implemented via embedded CSS (`position: fixed`, `@media print`); in PDF via a `ph-pdf-layout` page decorator that draws rotated `PLText` over every page. In plain text the user watermark is the first line and the program watermark the last line. Full design in [[Watermarking]].
 
 ## What writers do **not** do
 
@@ -111,13 +160,14 @@ Both writers honour `RenderContext.setUserWatermark(...)` and the static `PhloxP
 
 ## Testing strategy
 
-What exists today: for both writers a corpus smoke test (parse every example file, render it in EN and DE, assert a non-empty result with the right invoice number, and write the output to `generated/`), content assertions for the 2026 terms, and the same for the template path. The PDF template tests also read the PDF back with PDFBox (text, page count, fonts, stroke operators).
+What exists today: for HTML and PDF a corpus smoke test (parse every example file, render it in EN and DE, assert a non-empty result with the right invoice number, and write the output to `generated/`), content assertions for the 2026 terms, and the same for the template path. For plain text, `TextTemplateEmitterTest` renders every example file in EN and DE and checks each template element on its own. The PDF template tests also read the PDF back with PDFBox (text, page count, fonts, stroke operators).
 
-**Reference files (masters).** `HtmlMastersTest` and `PdfMastersTest` render the invoices of `MockPhloxTestFiles.getMasterFiles ()` (20 invoices) in English and German, plus one invoice with a logo, and compare the result with the files in `src/test/resources/masters` of the module. A difference fails the test and names the file.
+**Reference files (masters).** `HtmlMastersTest`, `PdfMastersTest` and `TextMastersTest` render the invoices of `MockPhloxTestFiles.getMasterFiles ()` (20 invoices) in English and German, plus one invoice with a logo, and compare the result with the files in `src/test/resources/masters` of the module. A difference fails the test and names the file.
 
 - **HTML:** the reference file is the HTML itself. The version of phlox is replaced by `@VERSION@`, so a release does not change the files.
+- **Plain text:** the reference file is the text itself (`.txt`), handled like HTML.
 - **PDF:** two reference files per case. The text file describes the layout, not the PDF bytes (which contain the creation date): the number and size of the pages, one `T` line for every piece of text (page, position, size, font, text) and one `G` line for every drawing operator (lines, boxes, colours, images). It is readable in a diff and says *what* changed. The PDF file is compared with [pdfcompare](https://github.com/red6/pdfcompare) (the pages are rendered and compared pixel by pixel, as in ph-pdf-layout) and says *whether it looks different*. On a difference the PDF of the run and a PDF with the differences marked are written to `target/masters-actual`.
-- **Change on purpose:** write the files again with `mvn test -Dtest=HtmlMastersTest -Dphlox.updateMasters=true` (and `PdfMastersTest`), then look at the `git diff` of the masters before you commit them. That diff is the review of the new look.
+- **Change on purpose:** write the files again with `mvn test -Dtest=HtmlMastersTest -Dphlox.updateMasters=true` (and `PdfMastersTest`, `TextMastersTest`), then look at the `git diff` of the masters before you commit them. That diff is the review of the new look.
 - **Cyrillic and Greek:** the PDF of this invoice is rendered with Roboto, because the standard fonts have no such letters.
 
-What is still planned: reference files for the blue theme.
+The blue theme has no reference files: it only demonstrates the styling and is covered by `BlueThemeTest`.

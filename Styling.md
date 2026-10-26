@@ -1,6 +1,6 @@
 # Styling
 
-This page shows how to change the look of the HTML and the PDF output, from a new colour scheme to your own blocks. The tool for it is the [[Themes]] file, a JSON file that serves both outputs. The page walks through a complete example, a layout in blue, and then lists what can be changed where.
+This page shows how to change the look of the HTML and the PDF output, from a new colour scheme to your own blocks. The tool for it is the [[Themes]] file, a JSON file that serves both outputs. The page walks through a complete example, a layout in blue, and then lists what can be changed where. The plain-text output has no look to change: it only takes the `common` part of a theme (language, formats, template, watermark), see [[Output Writers]].
 
 There are three levels. Start at the first one; go further only when you need to.
 

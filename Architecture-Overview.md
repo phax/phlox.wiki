@@ -2,7 +2,7 @@
 
 ## Goal
 
-`phlox` turns a structured electronic invoice (UBL or CII XML) into a human-readable rendering (HTML or PDF) in the reader's preferred language. The library is **read-only** with respect to the source — it never modifies the input.
+`phlox` turns a structured electronic invoice (UBL or CII XML) into a human-readable rendering (HTML, PDF or plain text) in the reader's preferred language. The library is **read-only** with respect to the source — it never modifies the input.
 
 ## Three-stage pipeline
 
@@ -61,7 +61,8 @@ A `IInvoiceWriter<O>` implementation consumes the `PhloxInvoice` plus a `RenderC
        │                      │                     │                  │
   ┌────▼─────┐         ┌──────▼─────┐       ┌───────▼──────┐    ┌──────┴──────┐
   │phlox-ubl │         │ phlox-cii  │       │phlox-template│    │ phlox-html /│
-  └────┬─────┘         └──────┬─────┘       └──────┬───────┘    │  phlox-pdf  │
+  └────┬─────┘         └──────┬─────┘       └──────┬───────┘    │  phlox-pdf /│
+       │                      │                    │            │  phlox-text │
        │                      │                    │            └──────┬──────┘
        │                      │                    └─── compile ──────▶│
        │                      │                                        │
@@ -73,7 +74,7 @@ A `IInvoiceWriter<O>` implementation consumes the `PhloxInvoice` plus a `RenderC
 ```
 
 - Readers depend only on `phlox-api` and their source library (`ph-ubl21` or `ph-cii-d16b`).
-- Writers depend on `phlox-api`, `phlox-template`, and their output library (`ph-oton-html` or `ph-pdf-layout`).
+- Writers depend on `phlox-api`, `phlox-template`, and their output library (`ph-oton-html` or `ph-pdf-layout`; `phlox-text` needs none).
 - `phlox-template` depends only on `phlox-api` and the parser jars (JMustache + commonmark-java + GFM extensions).
 - Readers and writers **never** depend on each other.
 - The CLI is the only module that depends on multiple readers and writers at once.
@@ -94,6 +95,7 @@ final PdfRenderContext  aPdfCtx  = PdfRenderContext.copyFrom (aHtmlCtx);
 // 3. Write (one or more outputs from the same model)
 final String sHTML = new HtmlInvoiceWriter ().writeAsString (aModel, aHtmlCtx);
 new PdfInvoiceWriter ().writeTo (aModel, aPdfCtx, aOutputStream);
+final String sText = new TextInvoiceWriter ().writeAsString (aModel, TextRenderContext.copyFrom (aHtmlCtx));
 ```
 
 Each step is independent. A caller that only needs HTML never pulls `ph-pdf-layout` (or `PdfRenderContext`) onto its classpath, because `phlox-pdf` is in a separate module.
