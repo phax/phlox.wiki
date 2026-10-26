@@ -9,3 +9,5 @@
 * Tests: reference files (masters) for the HTML and the PDF output of 20 invoices in EN and DE (`HtmlMastersTest`, `PdfMastersTest`); `-Dphlox.updateMasters=true` writes them again.
 * PDF: a table row is never split between two pages (needs ph-pdf-layout 8.3.6).
 * Tests: the PDF reference files also contain a PDF that is compared with pdfcompare (`target/masters-actual` shows the differences).
+* HTML: the user watermark takes its colour, opacity and rotation from the `WatermarkSpec` (`--watermark-opacity`, `--watermark-rotation`); before, the stylesheet fixed them.
+* Tests: `PhloxCliTest` covers the watermark options of the CLI for HTML and PDF.

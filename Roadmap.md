@@ -15,11 +15,11 @@ A box is checked when the headline deliverable is in the repo (code shipped, or 
 - [ ] `phlox-cii` reader for CII D16B with golden-file tests sourced from `phlox-testfiles`.
   - reader code shipped (`CiiInvoiceReader`); shape-coverage suite shipped (`CiiInvoiceReaderTest` — one test per corpus tier, asserts every file parses and carries the EN 16931 mandatory fields BT-1/2/5/27/44, BG-22, and at least one BG-25 line; 104 files green); JSON-snapshot golden tests still pending.
 - [x] `phlox-html` writer + `HtmlRenderContext` with golden-file tests in both languages. Watermarking implemented via embedded CSS (`position: fixed`, `@media print`) — see [[Watermarking]].
-  - writer + CSS-based watermarking shipped (`HtmlInvoiceWriter`); golden-file tests in `en` / `de` pending. The HTML output is deterministic, so a byte comparison works.
+  - writer + CSS-based watermarking shipped (`HtmlInvoiceWriter`); golden-file tests in `en` / `de` by `HtmlMastersTest` (byte comparison, the HTML output is deterministic).
 - [x] `phlox-pdf` writer + `PdfRenderContext` with visual-regression baseline in both languages. Watermarking implemented via a `ph-pdf-layout` page decorator drawing rotated `PLText`.
-  - writer + PLText-decorator watermarking shipped (`PdfInvoiceWriter`); visual-regression baseline pending. The PDF bytes differ from run to run (creation date), so compare the word positions or a rendered image.
-- [ ] `phlox-cli` shaded fat JAR with `--watermark` / `--watermark-opacity` / `--watermark-rotation` flags.
-  - CLI shipped (`PhloxCli`, with `--theme`, `--template`, `--logo`); the watermark flags exist but have no test yet.
+  - writer + PLText-decorator watermarking shipped (`PdfInvoiceWriter`); visual-regression baseline in `en` / `de` by `PdfMastersTest` (a text description of the layout plus an image comparison with pdfcompare, because the PDF bytes differ from run to run).
+- [x] `phlox-cli` shaded fat JAR with `--watermark` / `--watermark-opacity` / `--watermark-rotation` flags.
+  - CLI shipped (`PhloxCli`, with `--theme`, `--template`, `--logo`); the watermark flags are tested by `PhloxCliTest` (HTML text, PDF text, rotation and opacity).
 - [x] CI: GitHub Actions workflow (`.github/workflows/maven.yml`) builds with Java 17, 21 and 25 and deploys the snapshot from the default branch.
 
 ## 0.2.0 — Polish & coverage
@@ -37,7 +37,7 @@ A box is checked when the headline deliverable is in the repo (code shipped, or 
 - [x] 2026 test corpus in `phlox-testfiles` (`2026/ubl`: 22 files, `2026/cii`: 16 files), imported from `en16931-ubl2cii` / `en16931-cii2ubl`.
 - [x] Labels (EN, DE) and code lists for the 2026 terms.
 - [x] HTML and PDF writers and the default template render the 2026 terms; `phlox-cli --en-version`.
-- [ ] Replace the imported corpus by the official EN 16931:2026 example files once they are published.
+- [x] 2026 test corpus: the imported files stand in for the official EN 16931:2026 example files, which are not published yet (see Future).
 - [x] German wording for BG-39, BT-215 to BT-220, BT-167-1/-2, BT-177-1 and BT-193-1: the German draft of EN 16931-1 does not contain them, so `phlox-labels_de.properties` has our own translation (all 309 keys are translated). Compare it with the official German text once that is published.
 - [x] German names of code list values (invoice type, allowance and charge reasons, VAT categories, payment means): they come from `en16931-basics` and are translated (done in `en16931-basics` 1.0.3).
 
@@ -52,7 +52,7 @@ A box is checked when the headline deliverable is in the repo (code shipped, or 
 - [x] `HtmlTemplateEmitter` and `PdfTemplateEmitter`. PDF inline styling uses `ph-pdf-layout-richtext`; `PdfRenderContext.putBlockStyle (name, PdfBlockStyle)` sets fill and text colour of `{{class:name}}` blocks and rows.
 - [x] `phlox-cli --template default|classpath:<path>|<file>`.
 - [x] Reference files (masters) for HTML and PDF, see [[Output Writers]]. The corpus smoke tests with content assertions stay.
-- [ ] PDF template limits: images inside running text are skipped, SVG logos are not supported, a heading can end up alone at the bottom of a page, and the first words of a section can end up on one page and the rest on the next. A table row is never cut in two and the payment block is kept on one page with the block style key `keepTogether`; the rows need ph-pdf-layout 8.3.6.
+- [ ] PDF template limits: images inside running text are skipped, SVG logos are not supported, a heading can end up alone at the bottom of a page, and the first words of a section can end up on one page and the rest on the next. A table row is never cut in two and the payment block is kept on one page with the block style key `keepTogether`.
 
 ## 0.4.1 — Styling and sample coverage
 
@@ -64,7 +64,7 @@ A box is checked when the headline deliverable is in the repo (code shipped, or 
 - [x] The phoss logo as the sample logo of the tests (`MockPhloxTestFiles.getLogo ()`), HTML and PDF.
 - [x] Fixed: amounts in a currency that has no 2 decimals (JPY has 0, BHD has 3) were shown with 2 decimals.
 - [x] Fixed: the HTML page declares UTF-8 (`<meta charset>`), so that a browser shows umlauts, Cyrillic and Greek correctly when it opens the file.
-- [ ] Decide whether the PDF should embed a default font instead of the standard fonts, so that a Bulgarian or Greek invoice works without configuration.
+- [x] Decided: the PDF keeps the standard fonts as default. A Bulgarian or Greek invoice needs a custom font (`PdfFontFamily`, `pdf.fonts` in a theme, `--font` in the CLI).
 - [x] Comparison against reference files: 20 invoices (both editions and syntaxes, credit notes, attachments, allowances, 120 lines, Cyrillic and Greek, yen) in EN and DE, plus one with a logo, with the default layout, for HTML and PDF. `HtmlMastersTest`, `PdfMastersTest`.
 - [ ] Reference files for the blue theme (the theme lives in `phlox-cli`, the masters tests in `phlox-html` and `phlox-pdf`).
 - [x] The German reference files contain the German names of the code lists of `en16931-basics`.
@@ -75,13 +75,14 @@ A box is checked when the headline deliverable is in the repo (code shipped, or 
 
 ## Future / unscheduled
 
-- [ ] `phlox-markdown` — GitHub-flavored Markdown renderer (Markdown tables for the line and VAT-breakdown sections); `commonmark-java` 0.22 already contains a Markdown renderer for the standard nodes, tables and strikethrough. Maybe later.
+- [ ] Replace the imported 2026 corpus by the official EN 16931:2026 example files once they are published.
+- [ ] `phlox-markdown` — GitHub-flavored Markdown renderer (Markdown tables for the line and VAT-breakdown sections); `commonmark-java` already contains a Markdown renderer for the standard nodes, tables and strikethrough. Maybe later.
 - [ ] `phlox-asciidoc` — AsciiDoc renderer (`|===` tables) for Asciidoctor pipelines. Maybe later.
 - [ ] Validation hook: optional integration with `phive-rules-en16931` so renderers can surface BR-* failures inline (off by default; opt-in via `RenderContext`).
 - [ ] Side-by-side bilingual rendering (one column EN, one DE) for cross-border audits.
 - [ ] EN 16931 extension support: render Peppol BIS Billing 3.0 extension fields when present in the source.
 - [ ] Optional embedded XSLT-FO comparison renderer for sanity-checking the PDF layout against the EU "Common View" stylesheet.
-- [ ] Additional language packs beyond `en` / `de` (e.g. `fr`, `it`, `es`, `nl`) — each new language is one `phlox-labels_<lang>.properties` + one `phlox-codelists_<lang>.properties` file in `phlox-api`.
+- [ ] Additional language packs beyond `en` / `de` (e.g. `fr`, `it`, `es`, `nl`) — each new language is one `phlox-labels_<lang>.properties` file in `phlox-api`; the names of the code list values come from `en16931-basics` and `ph-codelists-unit`.
 - [ ] `phlox-docx` (stretch goal) — Word-document renderer for users who need to edit the output. Consumes the same template AST.
 
 ## What is intentionally **not** on the roadmap
