@@ -1,3 +1,5 @@
+![Logo](https://github.com/phax/phlox/blob/main/docs/logo/phlox-logo-644-180.png)
+
 Welcome to the **phlox** wiki!
 
 `phlox` is a Java library for **visualizing electronic invoices**. It reads invoices in either UBL or CII syntax, lifts them into a syntax-neutral intermediate model that carries every EN 16931 business term (BG/BT), and serializes that model into HTML, PDF or plain text — in multiple human languages.

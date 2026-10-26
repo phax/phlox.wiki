@@ -4,7 +4,11 @@ This page tracks the planned evolution of `phlox`. Items are grouped by mileston
 
 A box is checked when the headline deliverable is in the repo (code shipped, or design ratified for design-only bullets). When a bullet covers both code and tests, partial progress is noted in an indented sub-bullet rather than ticking the box prematurely.
 
-## 0.1.0 — Foundations (EN 16931:2017)
+## 0.5.0 — First release
+
+The first release contains all of the following. The work was done in steps, which are kept here as sub-sections.
+
+### Foundations (EN 16931:2017)
 
 - [x] `phlox-parent` BOM with pinned `ph-commons`, `ph-ubl21`, `ph-cii-d16b`, `ph-oton-html`, `ph-pdf-layout`.
 - [x] `phlox-api` with the full intermediate model (every BG/BT from [[Domain Model]]), the base `RenderContext`, and the `WatermarkSpec` / `PhloxProgramWatermark` types.
@@ -22,13 +26,13 @@ A box is checked when the headline deliverable is in the repo (code shipped, or 
   - CLI shipped (`PhloxCli`, with `--theme`, `--template`, `--logo`); the watermark flags are tested by `PhloxCliTest` (HTML text, PDF text, rotation and opacity).
 - [x] CI: GitHub Actions workflow (`.github/workflows/maven.yml`) builds with Java 17, 21 and 25 and deploys the snapshot from the default branch.
 
-## 0.2.0 — Polish & coverage
+### Polish & coverage
 
 - [x] Test corpus expansion: pull example files from `en16931-cii2ubl/src/test/resources/external/cii/` and equivalent UBL sources.
   - CII side: 89 files imported into `phlox-testfiles/2017/cii/{xrechnung,issues}/`, exposed via `MockPhloxTestFiles.getCiiD16BXRechnung*Files()` / `getCiiD16BTechnicalFiles()` / `getCiiD16BIssueFiles()`; total CII corpus now 104 files. Provenance documented in `2017/cii/README.md`.
   - UBL side: 9 files imported from `en16931-ubl2cii/src/test/resources/external/ubl21/{inv,cn}/peppol/` under the `peppol-` prefix; exposed via the existing `getUbl21InvoiceFiles()` / `getUbl21CreditNoteFiles()` accessors. Provenance documented in `2017/ubl/README.md`.
 
-## 0.3.0 — EN 16931:2026 support
+### EN 16931:2026 support
 
 - [x] `phlox-ubl` `fromUbl25()` factory — adds the UBL 2.5 binding alongside the UBL 2.1 binding (same module, one reader per edition — see [[Source Readers]]).
 - [x] `UblInvoiceReader.autoDetect()` — determines the edition from BT-24 (`EEN16931Edition` of `en16931-basics`) and fails with a clear error when BT-24 is missing.
@@ -41,10 +45,10 @@ A box is checked when the headline deliverable is in the repo (code shipped, or 
 - [x] German wording for BG-39, BT-215 to BT-220, BT-167-1/-2, BT-177-1 and BT-193-1: the German draft of EN 16931-1 does not contain them, so `phlox-labels_de.properties` has our own translation (all 309 keys are translated). Compare it with the official German text once that is published.
 - [x] German names of code list values (invoice type, allowance and charge reasons, VAT categories, payment means): they come from `en16931-basics` and are translated (done in `en16931-basics` 1.0.3).
 
-## 0.4.0 — Customizable templates
+### Customizable templates
 
-- [x] **New Maven module `phlox-template`** (see [[Maven Module Structure]]) — JMustache + commonmark-java + GFM extensions. `phlox-html` and `phlox-pdf` depend on it at compile scope.
-- [x] [[Template Language]] and [[Template Processing]] written; a single `.ptpl` template renders both HTML and PDF. Grammar: **JMustache** for placeholders/loops/conditionals, **commonmark-java** (+ GFM tables and strikethrough) for block structure.
+- [x] **New Maven module `phlox-template`** (see [[Maven Module Structure]]) — JMustache + commonmark-java + GFM extensions. `phlox-html`, `phlox-pdf` and `phlox-text` depend on it at compile scope.
+- [x] [[Template Language]] and [[Template Processing]] written; a single `.ptpl` template renders HTML, PDF and plain text. Grammar: **JMustache** for placeholders/loops/conditionals, **commonmark-java** (+ GFM tables and strikethrough) for block structure.
 - [x] `IPhloxTemplate` marker interface in `phlox-api`; `AbstractRenderContext.setTemplate(IPhloxTemplate)`. Without a template the writers use the default template.
 - [x] Mustache adapter (`PhloxInvoiceMustacheContext`, `PhloxModelRegistry` in `phlox-template`): BT/BG path resolution, format modifiers (`amount`, `date`, `percent`, `code:<list>`, …), `{{label:…}}` lookup through `IPhloxLabelResolver`, synthesized booleans (`logo`, `references_present`, `line_extras_present`). Modifiers are separated by a plain `|`.
 - [x] A language-independent default template `default.ptpl`; every literal string goes through `{{label:…}}`, so a new language only needs new `.properties` files.
@@ -54,7 +58,7 @@ A box is checked when the headline deliverable is in the repo (code shipped, or 
 - [x] Reference files (masters) for HTML and PDF, see [[Output Writers]]. The corpus smoke tests with content assertions stay.
 - [x] PDF template limits documented in [[Output Writers]] (known limits of the `PdfInvoiceWriter`): images inside running text are skipped, SVG logos are not supported, a heading can end up alone at the bottom of a page, and the first words of a section can end up on one page and the rest on the next.
 
-## 0.4.1 — Styling and sample coverage
+### Styling and sample coverage
 
 - [x] `phlox-theme`: one JSON file for the colours, fonts, page layout and block styles of HTML and PDF, `--theme` in the CLI. See [[Themes]].
 - [x] [[Styling]] page with a complete example in blue, tested by `BlueThemeTest` (HTML and PDF, API and CLI).
@@ -69,7 +73,7 @@ A box is checked when the headline deliverable is in the repo (code shipped, or 
 - [x] Decided: no reference files for the blue theme. It only demonstrates the styling and is covered by `BlueThemeTest`.
 - [x] The German reference files contain the German names of the code lists of `en16931-basics`.
 
-## 0.5.0 — Plain-text output
+### Plain-text output
 
 - [x] `phlox-text` — plain-text renderer (handy for accessibility and email previews). Consumes the same template AST as HTML/PDF; inline styling markers are stripped.
   - `TextInvoiceWriter`, `TextRenderContext` (line width) and `TextTemplateEmitter`: tables in aligned columns, paragraphs wrapped at 80 characters, groups and rows stacked, images as their alternative text, watermarks as the first and last line. See [[Output Writers]].

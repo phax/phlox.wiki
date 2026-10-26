@@ -3,7 +3,7 @@
 This page is the **implementation companion** to [[Template Language]]. That page defines the `.ptpl` grammar;
 this one describes the engine that turns a `.ptpl` source file plus a `PhloxInvoice` into rendered output.
 
-> **Status:** All stages are implemented: localize, substitute, parse + post-pass, and the HTML and PDF emitters (0.4.0) and the plain-text emitter (0.5.0). Besides the corpus smoke tests with content assertions, the output of each emitter is compared with reference files (`HtmlMastersTest`, `PdfMastersTest`, `TextMastersTest`).
+> **Status:** All stages are implemented: localize, substitute, parse + post-pass, and the HTML, PDF and plain-text emitters. Besides the corpus smoke tests with content assertions, the output of each emitter is compared with reference files (`HtmlMastersTest`, `PdfMastersTest`, `TextMastersTest`).
 
 ## Pipeline overview
 
@@ -108,7 +108,7 @@ The biggest practical win is `PhloxLocalizedTemplate`: every `{{label:…}}` loo
 The localize stage is a pure string transformation. It walks the raw `.ptpl` source and:
 
 1. **Strips `{{! comment }}` blocks**, both inline single-line and block (closing `}}` on its own line). Removing comments up front avoids a parser pitfall — a multi-line comment that contains a literal `{{label:…}}` example would otherwise terminate at the inner `}}` and leak the rest of the comment text into the substitution stream.
-2. **Substitutes every `{{label:KEY}}`** by looking `KEY` up via `IPhloxLabelResolver.getLabel(KEY, locale)`. The lookup uses the locale and resolver from the supplied `RenderContext`. Missing keys log a WARN and emit the key itself, matching the fall-back rule used in the hard-coded 0.1.0 writers.
+2. **Substitutes every `{{label:KEY}}`** by looking `KEY` up via `IPhloxLabelResolver.getLabel(KEY, locale)`. The lookup uses the locale and resolver from the supplied `RenderContext`. Missing keys log a WARN and emit the key itself.
 3. **Encodes `{{?X}}…{{/X}}` directives** into `{{#?ENCODED}}…{{/?ENCODED}}` so JMustache's section-name parser sees a single name even when the encoded path contains a dot. The decode is undone by the runtime fetcher when it evaluates the presence check during stage 1.
 
 Output: a plain `String` that is still a `.ptpl`-shaped document — placeholders, loops, conditionals all intact — but with no `{{label:…}}` calls left and no `{{! … }}` comment regions. The string is then handed to stage 0a.
@@ -270,7 +270,7 @@ The emitters differ only in the output API.
 
 ### `HtmlTemplateEmitter` (phlox-html)
 
-Walks the AST and builds an `HCNode` tree, the same shape `HtmlInvoiceWriter` produces from its hard-coded section grammar. Mapping:
+Walks the AST and builds an `HCNode` tree. Mapping:
 
 | AST node | `HCNode` output |
 |---|---|
@@ -294,7 +294,7 @@ Walks the AST and builds an `HCNode` tree, the same shape `HtmlInvoiceWriter` pr
 | `SoftLineBreak` / `HardLineBreak` | `HCBR` — a line break in the template is a line break in the output |
 | `<br>` (raw inline HTML) | `HCBR` — the only way to break a line inside a table cell. All other raw HTML is emitted as escaped text |
 
-A `{{class:name}}` line inside a table is parsed by GFM as a one-cell row; the post-pass removes that row and attaches the class to the row that follows it (emitted as `<tr class="phlox-name">`). The block-class map is consulted at each block visit and the corresponding class is prefixed with `HtmlRenderContext.getCssClassPrefix()` and added to the emitted `HCNode`. The CSS prefix logic is the same as in the hard-coded writer.
+A `{{class:name}}` line inside a table is parsed by GFM as a one-cell row; the post-pass removes that row and attaches the class to the row that follows it (emitted as `<tr class="phlox-name">`). The block-class map is consulted at each block visit and the corresponding class is prefixed with `HtmlRenderContext.getCssClassPrefix()` and added to the emitted `HCNode`.
 
 ### `PdfTemplateEmitter` (phlox-pdf)
 
@@ -383,7 +383,7 @@ Errors carry a `PhloxTemplateException` that includes:
 |---|---|---|
 | Substitute | Unknown placeholder name | `PhloxTemplateException` — fail fast. |
 | Substitute | Format modifier not recognised | `PhloxTemplateException`. |
-| Substitute | `{{label:foo}}` returns the key (resolver miss) | Logged at WARN once per missing key, output is the key itself — same fallback as the hard-coded writer. **Not an error.** |
+| Substitute | `{{label:foo}}` returns the key (resolver miss) | Logged at WARN once per missing key, output is the key itself. **Not an error.** |
 | Substitute | BT value is `null` / empty for `{{BT-X}}` | Renders empty. **Not an error.** |
 | Substitute | `{{?BT-X}}` block — target falsy | Skipped silently. **Not an error.** |
 | Parse | GFM table malformed (wrong column count, etc.) | commonmark-java drops the offending row. Logged at WARN. |
@@ -396,30 +396,20 @@ The principle: data-shape errors that originate in the **invoice** (missing BTs,
 
 ## Integration with writers
 
+All output is template driven. Every writer takes the template of the context, or the default template if the context has none, and hands the AST to its emitter. `HtmlInvoiceWriter`:
+
 ```java
-public final String write (@Nonnull final PhloxInvoice aInvoice,
-                            @Nonnull final HtmlRenderContext aCtx)
+public HCHtml writeAsHcHtml (@NonNull final PhloxInvoice aInvoice, @NonNull final HtmlRenderContext aCtx)
 {
-  final IPhloxTemplate aTpl = aCtx.getTemplate ();
-  if (aTpl != null)
-  {
-    // Convenience entry point: PhloxTemplate.renderAst(invoice, ctx) localizes
-    // on demand and uses the engine's internal (locale → PhloxLocalizedTemplate)
-    // cache. A caller wanting explicit control can call
-    // `aTpl.localize(aCtx.getLocale())` once, hold the result, and feed every
-    // invoice through it directly — bypassing the cache lookup.
-    final PhloxTemplateAst aAst = ((PhloxTemplate) aTpl).renderAst (aInvoice, aCtx);
-    final HCHtml aHtml = new HtmlTemplateEmitter (aCtx).emit (aAst);
-    return HCRenderer.getAsHTMLString (aHtml, HCSettings.getMutableConversionSettings ());
-  }
-  // Fall through to the 0.1.0 section renderers
-  return _writeWithDefaultGrammar (aInvoice, aCtx);
+  final IPhloxTemplate aTemplate = aCtx.getTemplate () != null ? aCtx.getTemplate () : PhloxTemplate.getDefault ();
+  if (!(aTemplate instanceof final PhloxTemplate aPhloxTemplate))
+    throw new PhloxRuntimeException ("Unsupported template implementation " + aTemplate.getClass ().getName ());
+  // renderAst localizes on demand and uses the internal (locale -> PhloxLocalizedTemplate) cache
+  return new HtmlTemplateEmitter (aCtx).emit (aPhloxTemplate.renderAst (aInvoice, aCtx));
 }
 ```
 
-The decision is one null-check. When unset, the template engine is not touched — none of `phlox-template`'s code paths execute, none of JMustache or commonmark-java is loaded into the class verifier. The hard-coded section grammar from [[Output Writers]] is the unchanged 0.1.0 behaviour.
-
-`PdfInvoiceWriter` follows the same shape with `PdfTemplateEmitter` and `PdfRenderContext`. When the same invoice is rendered into both HTML and PDF, callers can build the `PhloxTemplateAst` once and pass it to both emitters explicitly via `HtmlTemplateEmitter.emit(ast)` / `PdfTemplateEmitter.emit(ast, out)`, paying stages 1 and 2 only once.
+`PdfInvoiceWriter` follows the same shape with `PdfTemplateEmitter` and `PdfRenderContext` (`emit` returns a `PLPageSet`), and `TextInvoiceWriter` with `TextTemplateEmitter` and `TextRenderContext` (`emit` returns a `String`). When the same invoice is rendered into more than one format, a caller can build the `PhloxTemplateAst` once and pass it to each emitter's `emit (ast)`, paying stages 1 and 2 only once.
 
 ## Loading the default template
 
@@ -433,7 +423,7 @@ new HtmlInvoiceWriter ().writeAsString (aInvoice,
 
 `getDefault()` returns a singleton `PhloxTemplate` built from `classpath:/templates/default.ptpl`. The same instance is shared across all callers (immutable after construction).
 
-For 0.4.0 the writers do **not** fall through to the default template when `getTemplate() == null` — they fall through to the hard-coded section renderers, preserving 0.1.0 byte-for-byte output. The CLI selects a template with `--template default|classpath:<path>|<file>`. A future release may flip the default; that would be a deliberate behaviour change called out in [[News and noteworthy]].
+The writers use this template when `getTemplate() == null`, so setting it explicitly is only needed to make the choice visible. The CLI selects a template with `--template default|classpath:<path>|<file>`.
 
 ## Performance
 
@@ -456,7 +446,7 @@ Stages 0 and 0a are amortised by the localize cache — for a server rendering t
 ## See also
 
 - [[Template Language]] — the `.ptpl` grammar (Mustache + CommonMark + GFM).
-- [[Output Writers]] — the default section grammar that runs when no template is set.
+- [[Output Writers]] — the writers and the layout of the default template.
 - [[Domain Model]] — the BG/BT inventory the Mustache adapter resolves against, plus the semantic-type vocabulary that picks the default formatter.
 - [[Localization]] — `IPhloxLabelResolver` and the resource bundles `{{label:…}}` reads from.
 - [[Configuration Properties]] — `setTemplate(...)` on `AbstractRenderContext`.

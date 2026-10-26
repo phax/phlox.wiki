@@ -29,13 +29,13 @@ See the project root coding rules for the complete list.
 
 | You want to … | … do this |
 |---------------|-----------|
-| Add a new BT/BG to the model | Edit `phlox-api`, update [[Domain Model]] and the relevant resource bundles (EN and DE). Then show it in `HtmlInvoiceWriter`, `PdfInvoiceWriter` **and** the template path (`PhloxModelRegistry`, `default.ptpl`), and fill it in the readers of both editions. |
+| Add a new BT/BG to the model | Edit `phlox-api`, update [[Domain Model]] and the relevant resource bundles (EN and DE). Then show it in the template (`PhloxModelRegistry`, `default.ptpl`), and fill it in the readers of both editions. |
 | Add a new source syntax | New `phlox-<syntax>` module that depends on `phlox-api`. Don't touch existing readers. |
 | Add a new output format | New `phlox-<format>` module that depends on `phlox-api`. Don't touch existing writers. |
 | Add a new language | Drop two `*_<lang>.properties` files into `phlox-api/src/main/resources`. See [[Localization]]. |
 | Add a "good case" example invoice | Drop the XML into the right folder in `phlox-testfiles/src/main/resources/external/en16931/{2017,2026}/{ubl,cii}/...`, then register it in `MockPhloxTestFiles`. Reader tests pick it up automatically. |
-| Change layout (e.g. parties side-by-side vs. stacked) | Edit the corresponding `*SectionRenderer` in `phlox-html` and `phlox-pdf` together — keep them visually consistent. |
-| Tweak watermark appearance | Edit the rendering paths in `HtmlInvoiceWriter` (CSS template) and `PdfInvoiceWriter` (page-decorator) together. See [[Watermarking]]. |
+| Change layout (e.g. parties side-by-side vs. stacked) | Edit `default.ptpl` in `phlox-template`; all output formats follow it. Update the reference files with `-Dphlox.updateMasters=true`. |
+| Tweak watermark appearance | Edit the rendering paths in `HtmlDocumentSupport` (CSS), `PdfInvoiceWriter` (page decorator) and `TextTemplateEmitter` (first and last line) together. See [[Watermarking]]. |
 
 ## Tests
 

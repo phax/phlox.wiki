@@ -4,7 +4,7 @@
 
 `phlox` is a multi-module Maven project. The root POM is a **BOM** (Bill of Materials) — it pins versions for `ph-commons`, `ph-ubl`, `ph-cii`, `ph-oton-html`, `ph-pdf-layout`, `picocli`, JUnit, etc. — and all submodules inherit from it.
 
-Group ID: `com.helger.phlox`. Initial version: `0.1.0-SNAPSHOT`.
+Group ID: `com.helger.phlox`. First release: `0.5.0`.
 
 ## Module dependency diagram
 
@@ -154,7 +154,6 @@ Renders a `PhloxInvoice` to HTML5.
 **Contains:**
 
 - `HtmlInvoiceWriter implements IInvoiceWriter<String>` (with overloads that return `HCHtml` or stream to an `OutputStream`).
-- Section renderer classes (`HeaderSectionRenderer`, `PartiesSectionRenderer`, `LinesSectionRenderer`, ...) used when no template is set on the context.
 - `HtmlTemplateEmitter` — walks the CommonMark tree of a `PhloxTemplateAst` and produces an `HCHtml` document (head, stylesheet, watermarks and page wrapper come from the package-private `HtmlDocumentSupport`). Used by `HtmlInvoiceWriter`.
 - A default CSS stylesheet, loaded from a classpath resource.
 
@@ -167,7 +166,6 @@ Renders a `PhloxInvoice` to PDF.
 **Contains:**
 
 - `PdfInvoiceWriter implements IInvoiceWriter<Void>` (writes to a supplied `OutputStream` or `File`).
-- Section renderer classes mirroring `phlox-html`'s layout, used when no template is set on the context.
 - `PdfTemplateEmitter` — walks the CommonMark tree of a `PhloxTemplateAst` and produces `PLPageSet` content; inline styling goes through `PLRichText` from `ph-pdf-layout-richtext`. Used by `PdfInvoiceWriter` when `PdfRenderContext.getTemplate() != null`; `PdfRenderContext.putBlockStyle (...)` styles `{{class:name}}` blocks.
 - Default `FontSpec` set (Helvetica regular + bold).
 

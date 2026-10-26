@@ -2,11 +2,11 @@
 
 `phlox` ships with a small **template language** that lets a caller customize the rendered invoice without writing Java. One template produces HTML, PDF and plain text — the template is the **single source of truth** for layout and styling, and each writer maps it to its medium.
 
-> **Status:** Implemented in 0.4.0 for HTML and PDF, and in 0.5.0 for plain text. Use it with `HtmlRenderContext.setTemplate (…)` / `PdfRenderContext.setTemplate (…)` / `TextRenderContext.setTemplate (…)` or the CLI option `--template` (see [[Roadmap]]).
+> **Status:** Implemented in 0.5.0 for HTML, PDF and plain text. Use it with `HtmlRenderContext.setTemplate (…)` / `PdfRenderContext.setTemplate (…)` / `TextRenderContext.setTemplate (…)` or the CLI option `--template` (see [[Roadmap]]).
 
 ## Why
 
-The 0.1.0 writers (`HtmlInvoiceWriter`, `PdfInvoiceWriter`) lay out invoices with a fixed section grammar described in [[Output Writers]].
+Without a template of their own, the writers use the default template, which lays out invoices as described in [[Output Writers]].
 That covers the "show me a readable invoice" case. It does **not** cover:
 
 - "Use our brand fonts and brand colors."
@@ -394,7 +394,7 @@ A direct consequence of "CommonMark is the grammar":
 - **No nested block content inside table cells** — GFM tables permit inline-only cell content. A multi-paragraph cell isn't expressible. This matches `PLTable`'s capabilities and the EU "Common View" stylesheet conventions for invoices.
 - **No subscript / superscript** — CommonMark has neither. Use Unicode (`m²`, `H₂O`) when needed.
 - **No raw HTML pass-through** — raw HTML in a template is emitted as escaped text in HTML and PDF (and as text in plain text), so templates cannot inject markup. The one exception is `<br>`, which is a line break; it is the only way to break a line inside a table cell.
-- **No template includes / partials** — JMustache supports partials (`{{> name}}`); we leave them disabled in 0.4.0 to keep templates single-file. May relax in a later milestone.
+- **No template includes / partials** — JMustache supports partials (`{{> name}}`); we leave them disabled to keep templates single-file. May relax in a later milestone.
 
 When a template uses an unsupported construct the engine fails fast at parse time with a precise location, not at render time.
 

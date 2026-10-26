@@ -35,7 +35,7 @@ The `PhloxInvoice` is a plain Java bean tree. It has no XML, no formatting, no l
 
 A `IInvoiceWriter<O>` implementation consumes the `PhloxInvoice` plus a `RenderContext` (locale, options, optional template) and produces the output. The writer is the only place that knows about:
 
-- **Layout** (sections, tables, grids). Either the hard-coded section grammar (default) or a user-supplied `.ptpl` template applied via `RenderContext.setTemplate(...)` — see [[Template Language]].
+- **Layout** (sections, tables, grids). Always a `.ptpl` template: the default template shipped in `phlox-template`, or a user-supplied one applied via `RenderContext.setTemplate(...)` — see [[Template Language]].
 - **Labels** (the human text for each BG/BT, looked up in resource bundles).
 - **Formatting** (dates, numbers, currencies — all locale-driven).
 
