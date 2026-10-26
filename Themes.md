@@ -64,6 +64,7 @@ The label resolver is code and cannot be set in a theme.
 | `emitDoctype` | `true` or `false` |
 | `customStylesheet` | CSS text that is added after the default stylesheet |
 | `customStylesheetFile` | path of a CSS file; if both are given, the file comes first |
+| `fonts` | object: `regular` (required), `bold`, `italic`, `boldItalic`; each is the path of a `.ttf`, `.otf`, `.woff` or `.woff2` file or `classpath:path`. The fonts are embedded as `data:` URIs and used for the body; they need `embeddedStylesheet`. See [[Styling]] |
 
 ## `pdf`
 
@@ -75,7 +76,7 @@ The label resolver is code and cannot be set in a theme.
 | `bodyFont`, `headerFont`, `tableHeaderFont` | object: `size`, `bold`, `color` (`bold` selects the bold font of `fonts`) |
 | `blockStyles` | the look of the blocks that the template names with `{{class:name}}`, `{{group:name}}` and `{{row:name}}` (see [[Template Language]]) |
 
-A block style has the keys `fill`, `text`, `padding`, `borderTop` and `borderBottom` (objects with `color` and `width`), `fontSize`, `bold` and `widthPercent` (the width of a cell in a row). A style **changes the style of the same name**, so `{"due": {"padding": 10}}` keeps the colours of the default. `extends` starts from another style, and `reset: true` starts from nothing.
+A block style has the keys `fill`, `text`, `padding`, `borderTop` and `borderBottom` (objects with `color` and `width`), `fontSize`, `bold`, `widthPercent` and `keepTogether` (`true` moves the group to the next page as a whole instead of splitting it; the default style `pay` does that; a group that is higher than a page cannot be kept together) (the width of a cell in a row). A style **changes the style of the same name**, so `{"due": {"padding": 10}}` keeps the colours of the default. `extends` starts from another style, and `reset: true` starts from nothing.
 
 The colour variables register the block styles and the section header fonts of the default template again, so the explicit values of the `pdf` part are applied after them.
 

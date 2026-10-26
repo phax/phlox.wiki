@@ -167,13 +167,15 @@ A block that the template names with `{{class:name}}`, `{{group:name}}` or `{{ro
 | `foot` | The footer: muted, 7.5 pt |
 | `head-logo`, `totals-col` | The width of a cell in a row: 25 % and 42 % |
 
-A block style has the keys `fill`, `text`, `padding`, `borderTop`, `borderBottom` (objects with `color` and `width`), `fontSize`, `bold` and `widthPercent`. A style in a theme **changes the style of the same name** and keeps the rest, so `{"pay": {"padding": 14}}` only changes the padding. `extends` starts a new style from another one, and `reset: true` starts from nothing. All keys are described on the [[Themes]] page.
+A block style has the keys `fill`, `text`, `padding`, `borderTop`, `borderBottom` (objects with `color` and `width`), `fontSize`, `bold`, `widthPercent` and `keepTogether` (the group is never split between two pages; the default `pay` style has it). A style in a theme **changes the style of the same name** and keeps the rest, so `{"pay": {"padding": 14}}` only changes the padding. `extends` starts a new style from another one, and `reset: true` starts from nothing. All keys are described on the [[Themes]] page.
 
 What the PDF cannot do: there is no inline colour, underline or font size, because CommonMark has no syntax for it. Colour a block, not a word. The level 1 heading is black, bold and 18 pt; to colour it, give it a name in your own template (`{{class:invoice-title}}` in front of the heading) and register a block style for that name.
 
 ## Fonts and other scripts
 
-**HTML** uses the fonts of the browser, and the page declares UTF-8, so any script works as long as the reader has a font for it. To use a web font, load it from `html.customStylesheet` or a stylesheet file and set `font-family` on `body`.
+**HTML** uses the fonts of the browser, and the page declares UTF-8, so any script works as long as the reader has a font for it. To make the invoice look the same everywhere, embed a font with `html.fonts` (same keys as `pdf.fonts`; `.ttf`, `.otf`, `.woff` and `.woff2` files work). The files become `@font-face` rules with `data:` URIs inside the stylesheet, so the HTML stays one file and gets larger, and `body` uses the font before the default font stack. A style without a file is synthesized by the browser from the regular font. The fonts are part of the embedded stylesheet, so they need `embeddedStylesheet` (the default). In Java, use `HtmlRenderContext.setFontFamily (HtmlFontFamily)`.
+
+**Command line:** `--font <file>` (with `--font-bold`, `--font-italic` and `--font-bold-italic`) sets the fonts of HTML **and** PDF in one go; the options win over the theme. The PDF needs a `.ttf` or `.otf` file.
 
 **PDF** is different. The default fonts are the standard fonts of PDF (Helvetica), and they only contain the characters of Western European languages. Every other character, such as the Cyrillic letters of a Bulgarian company name or the Greek letters of an Athens address, is drawn as `?`. The text is lost in the PDF, and nothing reports it. Use a font that contains the characters. The fonts are embedded into the PDF, so it looks the same everywhere, and it gets larger.
 
@@ -230,4 +232,4 @@ When the structure has to change, and not only the look, write your own `.ptpl` 
 - An unknown key is an error with its place (`pdf.pageSzie`), so a typo does not silently do nothing.
 - A variable that is not defined, and has no fallback, is an error.
 - A name in `blockStyles` that the template never uses is not an error; it simply has no effect.
-- A font file that is missing, is not a `.ttf` or `.otf` file or cannot be loaded is an error with the place of the key (`pdf.fonts.regular`).
+- A font file that is missing, is not a `.ttf` or `.otf` file or cannot be loaded is an error with the place of the key (`pdf.fonts.regular`, `html.fonts.regular`).

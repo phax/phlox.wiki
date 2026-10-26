@@ -48,7 +48,7 @@ The intermediate model is the heart of the design: every reader populates the sa
 | EN 16931 coverage | All BGs (BG-1..BG-39) and BTs (BT-1..BT-220) of EN 16931:2017 and EN 16931:2026 |
 | Watermarking | User watermark + program/edition watermark (HTML + PDF) — see [[Watermarking]] |
 | Customization | Optional `.ptpl` templates (JMustache + CommonMark) — see [[Template Language]]; for HTML and PDF, also from the CLI with `--template` |
-| Look | A JSON theme with colour variables, fonts, page size, margins, block styles, language, logo and watermark — see [[Themes]]; from the CLI with `--theme` |
+| Look | A JSON theme with colour variables, fonts, page size, margins, block styles, language, logo and watermark — see [[Themes]]; from the CLI with `--theme`; fonts with `--font` |
 
 **Out of scope (initial release):**
 

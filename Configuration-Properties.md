@@ -44,6 +44,7 @@ Inherits all `RenderContext` knobs and adds:
 |--------|------|---------|--------|
 | `setCssClassPrefix(String)` | `String` | `"phlox-"` | Prefix applied to every CSS class emitted by `HtmlInvoiceWriter`. |
 | `setEmbeddedStylesheet(boolean)` | `boolean` | `true` | Embed CSS in a `<style>` block; when false, only class names are emitted (caller supplies external CSS). |
+| `setFontFamily(HtmlFontFamily)` | `HtmlFontFamily` (regular, bold, italic and bold italic font file) | `null` (the font stack of the default stylesheet) | Fonts that are embedded as `@font-face` rules with `data:` URIs and used for the body. Only used with `EmbeddedStylesheet`, see [[Styling]]. |
 | `setCustomStylesheet(String)` | `String` | `null` | Additional CSS text appended after the default stylesheet (when `EmbeddedStylesheet` is on). |
 | `setEmitDoctype(boolean)` | `boolean` | `true` | When false, returns just the `<html>...</html>` subtree without `<!DOCTYPE html>` — useful for embedding. |
 

@@ -113,7 +113,11 @@ Both writers honour `RenderContext.setUserWatermark(...)` and the static `PhloxP
 
 What exists today: for both writers a corpus smoke test (parse every example file, render it in EN and DE, assert a non-empty result with the right invoice number, and write the output to `generated/`), content assertions for the 2026 terms, and the same for the template path. The PDF template tests also read the PDF back with PDFBox (text, page count, fonts, stroke operators).
 
-What is still planned:
+**Reference files (masters).** `HtmlMastersTest` and `PdfMastersTest` render the invoices of `MockPhloxTestFiles.getMasterFiles ()` (20 invoices) in English and German, plus one invoice with a logo, and compare the result with the files in `src/test/resources/masters` of the module. A difference fails the test and names the file.
 
-1. Golden-file tests for HTML — diff against a checked-in fixture.
-2. Visual-regression tests for PDF — render to PNG (via PDFBox), compare pixel-perfect to a checked-in PNG, and only re-baseline on intentional layout changes.
+- **HTML:** the reference file is the HTML itself. The version of phlox is replaced by `@VERSION@`, so a release does not change the files.
+- **PDF:** two reference files per case. The text file describes the layout, not the PDF bytes (which contain the creation date): the number and size of the pages, one `T` line for every piece of text (page, position, size, font, text) and one `G` line for every drawing operator (lines, boxes, colours, images). It is readable in a diff and says *what* changed. The PDF file is compared with [pdfcompare](https://github.com/red6/pdfcompare) (the pages are rendered and compared pixel by pixel, as in ph-pdf-layout) and says *whether it looks different*. On a difference the PDF of the run and a PDF with the differences marked are written to `target/masters-actual`.
+- **Change on purpose:** write the files again with `mvn test -Dtest=HtmlMastersTest -Dphlox.updateMasters=true` (and `PdfMastersTest`), then look at the `git diff` of the masters before you commit them. That diff is the review of the new look.
+- **Cyrillic and Greek:** the PDF of this invoice is rendered with Roboto, because the standard fonts have no such letters.
+
+What is still planned: reference files for the blue theme.
