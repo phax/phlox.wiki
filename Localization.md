@@ -8,6 +8,7 @@ The intermediate model carries **no human text** — only EN 16931 identifiers a
 |--------|--------|-----------------|
 | `en` (English) | First class | `phlox-labels_en.properties` |
 | `de` (German) | First class | `phlox-labels_de.properties` |
+| `es` (Spanish) | First class | `phlox-labels_es.properties` |
 | anything else | Falls back to `en` | — |
 
 Adding a language is a matter of dropping a translated properties file onto the classpath. No code changes.
@@ -105,6 +106,10 @@ Every list falls back to the English name if it has no text in the requested lan
 ## Label policy for the German bundle
 
 The German BG/BT labels follow the German draft of EN 16931-1. Terms that the draft does not contain (BG-39, BT-215 to BT-220, the scheme and list identifier sub-terms BT-167-1/-2, BT-177-1, BT-193-1) are proposals that follow the wording of related terms (for example *Vorhergehende Rechnungsreferenz* for BG-3, *Zahlungsdienstleister* and *Belastetes Konto* for BG-19, *Auftragsreferenz* for sales orders). Replace them when the official German text is published.
+
+## Label policy for the Spanish bundle
+
+The Spanish BG/BT labels follow the Spanish names of the EN 16931 terms in Annex I of Orden HAC/1028/2026 (BOE-A-2026-20587), the Spanish e-invoicing order, where they match the meaning of the European term.
 
 ## Fallback rules
 

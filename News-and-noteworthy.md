@@ -1,5 +1,8 @@
 # News and noteworthy
 
+0.5.2 — work in progress
+* Spanish labels (`phlox-labels_es.properties`, `--lang es` in the CLI). The terminology follows the Spanish names of the EN 16931 terms in Annex I of Orden HAC/1028/2026. Contributed by @greedwhale in [#2](https://github.com/phax/phlox/pull/2).
+
 0.5.1 — 2026-10-28
 * PDF/A output: `PdfRenderContext.setPdfALevel` (PDF/A-2b, -2u, -3a, -3b, -3u; `--pdfa` in the CLI). PDF/A requires embedded fonts, so a font family must be set. See [[PDF/A and ZUGFeRD|PDF-A]].
 * PDF/A-3a is a tagged PDF: headings (H1 to H6), paragraphs, tables with header cells, lists, figures with alternate text, links, groups and quotes are in the logical structure; decoration, the watermark and the page footer are artifacts. The tests check it with veraPDF against PDF/A-3a and PDF/UA-1.
