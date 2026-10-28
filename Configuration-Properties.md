@@ -62,6 +62,11 @@ Inherits all `RenderContext` knobs and adds:
 | `setHeaderFont(FontSpec)` | `FontSpec` | Helvetica-Bold 12pt black | Default font for section headings. |
 | `setTableHeaderFont(FontSpec)` | `FontSpec` | Helvetica-Bold 10pt black | Font for table column headers (line table, VAT breakdown). |
 | `putBlockStyle(String, PdfBlockStyle)` | `PdfBlockStyle` (fill and text `PLColor`, both optional) | `totals-due` → light grey fill | Look of the template blocks and table rows marked with `{{class:name}}`. A class without a style is logged at WARN and rendered unstyled. Only used in template mode. |
+| `setPdfALevel(EPdfALevel)` | `com.helger.pdflayout.pdfa.EPdfALevel` | `null` (no PDF/A) | PDF/A level of the output: `PDF_A_2B`, `PDF_A_2U`, `PDF_A_3A` (tagged PDF), `PDF_A_3B` or `PDF_A_3U`. Requires a font family other than `PdfFontFamily.STANDARD`. See [[PDF/A and ZUGFeRD|PDF-A]]. |
+| `setDocumentCreationDateTime(ZonedDateTime)` | `java.time.ZonedDateTime` | `null` (the current time) | Creation date of the PDF metadata. A fixed value makes the output reproducible. |
+| `setPdfUA(boolean)` | `boolean` | `false` | Create a PDF/UA-1 (accessible, tagged PDF with the PDF/UA identification). Can be combined with any PDF/A level. Requires a font family other than `PdfFontFamily.STANDARD`. |
+| `setEmbedAttachments(boolean)` | `boolean` | `false` | Embed the attached documents (BT-125 of BG-24) with the relationship `Supplement`. A missing or duplicate file name is replaced by a unique one. Requires PDF/A-3. |
+| `setEmbeddedSource(PdfEmbeddedSource)` | `PdfEmbeddedSource` | `null` (nothing embedded) | Source XML embedded into the PDF: `PdfEmbeddedSource.ofSource (bytes, fileName)` (relationship `Source`) or `PdfEmbeddedSource.ofFacturX (bytes)` (ZUGFeRD / Factur-X). Requires PDF/A-3. |
 
 These setters expose `ph-pdf-layout` types directly — fine because `PdfRenderContext` lives in `phlox-pdf`, which already depends on that library.
 

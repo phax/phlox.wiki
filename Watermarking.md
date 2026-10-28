@@ -118,9 +118,9 @@ No JavaScript is required. The print-media behaviour for repeating watermarks ac
 
 ### `PdfInvoiceWriter`
 
-`ph-pdf-layout` does not have a first-class "watermark" element, so the writer overlays one via a custom page decorator: for each rendered page, the decorator draws a rotated `PLText` (user watermark, large, centered, low-opacity) and/or a small footer-anchored `PLText` (program watermark). Color, opacity, rotation, and font size all come from the `WatermarkSpec`. The watermark is rendered on top of the page content — not behind it — so it remains legible regardless of background tint.
+The user watermark is a `PLTextWatermark` of `ph-pdf-layout` (`PageLayoutPDF.addWatermark`). It is drawn after the layout is complete, on every page and **behind** the page content, so it never hides text. Text, colour, rotation, font size and position come from the `WatermarkSpec`; the centred watermark uses the bold font of the font family, the others the regular font. The opacity is simulated by lightening the colour towards white, so the PDF contains no transparency. In a tagged PDF (PDF/A-3a) the watermark is an artifact and not part of the logical structure.
 
-When both watermarks are present, the user watermark draws first (background-most) and the program watermark draws last (top-most, in the corner). They never overlap because their `EWatermarkPosition`s are different by construction.
+The program watermark is not drawn as a watermark: it is the page footer of the layout, a right-aligned text that links to the phlox project. In a tagged PDF the footer is an artifact; its link is still in the structure tree.
 
 ### `TextInvoiceWriter`
 

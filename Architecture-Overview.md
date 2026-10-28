@@ -2,19 +2,19 @@
 
 ## Goal
 
-`phlox` turns a structured electronic invoice (UBL or CII XML) into a human-readable rendering (HTML, PDF or plain text) in the reader's preferred language. The library is **read-only** with respect to the source — it never modifies the input.
+`phlox` turns a structured electronic invoice (UBL or CII XML) into a human-readable rendering (HTML, PDF - optionally as PDF/A, PDF/UA or ZUGFeRD hybrid invoice - or plain text) in the reader's preferred language. The library is **read-only** with respect to the source — it never modifies the input.
 
 ## Three-stage pipeline
 
 ```
    Source XML                Intermediate model              Output
-  ┌──────────┐  Reader     ┌────────────────────┐  Writer  ┌──────────┐
-  │  UBL /   │ ─────────▶  │   PhloxInvoice     │ ───────▶ │ HTML /   │
-  │  CII XML │             │   (phlox-api)      │          │ PDF      │
-  └──────────┘             └────────────────────┘          └──────────┘
-                                    │
-                                    │ uses
-                                    ▼
+  ┌──────────┐  Reader     ┌────────────────────┐  Writer  ┌────────────────┐
+  │  UBL /   │ ─────────▶  │   PhloxInvoice     │ ───────▶ │ HTML           │
+  │  CII XML │             │   (phlox-api)      │          │ PDF            │
+  └──────────┘             └────────────────────┘          │ PDF/A, PDF/UA, │
+                                    │                      │ ZUGFeRD        │
+                                    │ uses                 │ Plain text     │
+                                    ▼                      └────────────────┘
                             ┌────────────────┐
                             │ Localization   │
                             │ (EN/DE labels) │

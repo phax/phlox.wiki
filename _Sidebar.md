@@ -10,6 +10,7 @@
   * [[Styling]]
   * [[Localization]]
 * [[Watermarking]]
+* [[PDF/A and ZUGFeRD|PDF-A]]
 * [[Maven Module Structure]]
 * [[Configuration Properties]]
 * [[Roadmap]]

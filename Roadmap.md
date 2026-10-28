@@ -79,6 +79,28 @@ The first release contains all of the following. The work was done in steps, whi
   - `TextInvoiceWriter`, `TextRenderContext` (line width) and `TextTemplateEmitter`: tables in aligned columns, paragraphs wrapped at 80 characters, groups and rows stacked, images as their alternative text, watermarks as the first and last line. See [[Output Writers]].
   - Reference files of 20 invoices in EN and DE plus one with a logo (`TextMastersTest`); `phlox-cli --format TEXT`.
 
+## PDF/A and ZUGFeRD — 0.5.1
+
+PDF/A, PDF/UA and ZUGFeRD / Factur-X output of `phlox-pdf`, see [[PDF/A and ZUGFeRD|PDF-A]]. Default output stays unchanged.
+
+Generic PDF/A work is in `ph-pdf-layout`; `phlox` keeps only the invoice-specific parts.
+
+- [x] `ph-pdf-layout`: configurable PDF/A part and conformance (today hard-coded `3` / `A`), `pdf:Keywords` in the XMP, configurable output intent, Print flag on link annotations, error for non-embedded standard 14 fonts, CMYK images in PDF/A mode. Enables PDF/A-2b and -3b.
+  - Shipped in `ph-pdf-layout` 8.4.0 (`com.helger.pdflayout.pdfa`). Dropped as not needed: `pdf:Keywords` (veraPDF does not flag it), configurable output intent, CMYK conversion (`PLImage` always writes RGB).
+- [x] `ph-pdf-layout`: tagged PDF — structure role per element with defaults per element type, marked content, structure tree, page headers / footers as artifacts. Prerequisite for level A.
+- [x] `ph-pdf-layout`: generic page watermark drawn as an artifact (moved from `phlox-pdf`).
+- [x] `ph-pdf-layout`: associated files with `AFRelationship` and a helper for XMP extension schemas.
+- [x] `phlox-pdf`: PDF/A level and creation date on `PdfRenderContext`; heading levels and alternative texts from `PdfTemplateEmitter`; watermark through `ph-pdf-layout`.
+  - PDF/A level (2b, 2u, 3a, 3b, 3u) and creation date; standard fonts rejected; code and bullets use the custom font family; heading levels, alternative texts and roles of groups, rows and quotes; the user watermark is a `PLTextWatermark`.
+- [x] `phlox-pdf`: embed the source XML (UBL or CII) with `AFRelationship` `Source` (opt-in, PDF/A-3 only).
+- [x] `phlox-pdf`: ZUGFeRD / Factur-X for CII D16B — `factur-x.xml`, Factur-X XMP values, conformance level from BT-24 (opt-in).
+- [x] `phlox-cli`: options for PDF/A, embedding and ZUGFeRD.
+- [x] PDF/UA-1: `PageLayoutPDF.setCreatePdfUA` in `ph-pdf-layout` (PDF/UA identification in the XMP metadata, also combined with PDF/A); `PdfRenderContext.setPdfUA` and `--pdfua` in `phlox`. veraPDF reports no failure.
+- [x] `phlox-pdf`: embed the attached documents (BG-24) with `AFRelationship` `Supplement` (`--embed-attachments`).
+- [x] Tests: veraPDF in `ph-pdf-layout` per feature, and in `phlox-pdf` over the master invoices in EN and DE; extraction tests for the embedded XML; Factur-X XMP tests.
+  - `ph-pdf-layout`: `PageLayoutPDFPdfATest`; `phlox-pdf`: `PdfInvoiceWriterPdfATest` (veraPDF and kaltblut, UBL, CII, XRechnung), `EFacturXConformanceLevelTest`; `phlox-cli`: `PhloxCliTest`. All master invoices pass as PDF/A-3a; the tagged output passes PDF/UA-1 apart from the PDF/UA identification.
+- [x] Documentation: `ph-pdf-layout` README; [[Output Writers]], [[Configuration Properties]], [[PDF/A and ZUGFeRD|PDF-A]].
+
 ## Future / unscheduled
 
 - [ ] Replace the imported 2026 corpus by the official EN 16931:2026 example files once they are published.
@@ -94,6 +116,6 @@ The first release contains all of the following. The work was done in steps, whi
 ## What is intentionally **not** on the roadmap
 
 - Writing/generating invoices. `phlox` only reads.
-- Validation of business rules — that's `phive-rules-en16931`.
-- Conversion between syntaxes — that's `en16931-cii2ubl`.
+- Validation of business rules — that's `phorm` and `phive-rules-en16931`.
+- Conversion between syntaxes — that's `en16931-cii2ubl` or `en16931-ubl2cii`.
 - Web UI / hosted service.

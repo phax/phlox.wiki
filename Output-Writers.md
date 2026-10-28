@@ -90,6 +90,18 @@ Built on `ph-pdf-layout`:
 
 The HTML writer has none of these limits: the browser lays out the page, and an `<img>` takes any format the browser shows.
 
+**PDF/A and ZUGFeRD:** `PdfRenderContext.setPdfALevel (...)` creates PDF/A-2b, -2u, -3a (tagged PDF), -3b or -3u; `setEmbeddedSource (...)` embeds the source XML or creates a ZUGFeRD / Factur-X hybrid invoice. PDF/A needs an embedded font family. See [[PDF/A and ZUGFeRD|PDF-A]].
+
+```java
+final PdfRenderContext aCtx = new PdfRenderContext ().setFontFamily (PdfFontFamily.of (EFontResourceRoboto.ROBOTO_NORMAL,
+                                                                                        EFontResourceRoboto.ROBOTO_BOLD,
+                                                                                        EFontResourceRoboto.ROBOTO_NORMAL_ITALIC,
+                                                                                        EFontResourceRoboto.ROBOTO_BOLD_ITALIC))
+                                                     .setPdfALevel (EPdfALevel.PDF_A_3B)
+                                                     .setEmbeddedSource (PdfEmbeddedSource.ofFacturX (aCiiBytes));
+new PdfInvoiceWriter ().writeTo (aInvoice, aCtx, aOutputStream);
+```
+
 ### `TextInvoiceWriter` (module `phlox-text`)
 
 `implements IInvoiceWriter <TextRenderContext>`. Produces plain text, e.g. for accessibility or the preview of an email.

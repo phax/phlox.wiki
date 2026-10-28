@@ -80,7 +80,8 @@ this one describes the engine that turns a `.ptpl` source file plus a `PhloxInvo
    └──────────────────────────────┘ └──────────────────────────────┘
                   │                                │
                   ▼                                ▼
-         HCHtml / String                     OutputStream (PDF)
+         HCHtml / String                     OutputStream (PDF, PDF/A,
+                                             PDF/UA, ZUGFeRD)
 ```
 
 Each stage has well-defined inputs and outputs and is independently testable. Stages 0/0a depend only on the template + locale; stages 1, 2 and 2a depend on those + the invoice; stage 3 diverges per output format.
