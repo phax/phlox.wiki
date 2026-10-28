@@ -1,6 +1,6 @@
 # News and noteworthy
 
-0.5.1 — work in progress
+0.5.1 — 2026-10-28
 * PDF/A output: `PdfRenderContext.setPdfALevel` (PDF/A-2b, -2u, -3a, -3b, -3u; `--pdfa` in the CLI). PDF/A requires embedded fonts, so a font family must be set. See [[PDF/A and ZUGFeRD|PDF-A]].
 * PDF/A-3a is a tagged PDF: headings (H1 to H6), paragraphs, tables with header cells, lists, figures with alternate text, links, groups and quotes are in the logical structure; decoration, the watermark and the page footer are artifacts. The tests check it with veraPDF against PDF/A-3a and PDF/UA-1.
 * PDF/UA-1 output (accessible PDF): `PdfRenderContext.setPdfUA (true)`, `--pdfua` in the CLI, alone or together with PDF/A. The tests check it with veraPDF.
