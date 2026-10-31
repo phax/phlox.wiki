@@ -4,7 +4,7 @@
 
 | Kind | Set by | Typical use |
 |------|--------|-------------|
-| **User watermark** | Caller, per render, via `RenderContext.setUserWatermark(...)` | "DRAFT", "PRELIMINARY", "COPY", customer-defined labels. Optional — default is none. |
+| **User watermark** | Caller, per render, via `AbstractRenderContext.setUserWatermark(...)` | "DRAFT", "PRELIMINARY", "COPY", customer-defined labels. Optional — default is none. |
 | **Program watermark** | Distribution (open-source vs commercial), once at startup, via `PhloxProgramWatermark.setInstance(...)` | A small attribution marker that identifies the library and edition. Defaults to an "open source" marker; the commercial distribution replaces or removes it. |
 
 Both watermarks are supported in HTML and PDF output, and in plain text as the first and the last line. They render independently: a PDF can carry a customer-defined "DRAFT" watermark **and** the small library attribution at the same time, without one interfering with the other.
@@ -16,24 +16,24 @@ The shared shape used by both watermark kinds:
 ```java
 package com.helger.phlox.api.watermark;
 
-public final class WatermarkSpec
+public class WatermarkSpec
 {
   private final String m_sText;
   private float        m_fOpacity   = 0.10f;          // 0..1
-  private float        m_fRotation  = -45f;           // degrees, anchored at center
+  private float        m_fRotation  = -45f;           // degrees, anchored at centre
   private Color        m_aColor     = Color.GRAY;
   private EWatermarkPosition m_ePosition = CENTER;    // CENTER | TOP | BOTTOM | FOOTER_RIGHT
   private float        m_fFontSizePt = 72f;           // PDF: point size; HTML: em-equivalent
   private boolean      m_bRepeatPerPage = true;       // PDF: every page; HTML: every printed page
 
-  public static WatermarkSpec text (@Nonnull String sText) { ... }
+  public static WatermarkSpec text (@NonNull String sText) { ... }
   // chainable setters omitted
 }
 ```
 
 The same `WatermarkSpec` is consumed by all writers; each one interprets it for its medium. Spec lives in `phlox-api`, so no writer-library types leak through.
 
-## User watermark — `RenderContext.setUserWatermark(...)`
+## User watermark — `AbstractRenderContext.setUserWatermark(...)`
 
 ```java
 final PdfRenderContext aCtx = new PdfRenderContext ()
@@ -45,7 +45,7 @@ final PdfRenderContext aCtx = new PdfRenderContext ()
 new PdfInvoiceWriter ().writeTo (aInvoice, aCtx, aOutputStream);
 ```
 
-Defaults to `null` (no user watermark). Lives on the base `RenderContext` because every writer supports it identically.
+Defaults to `null` (no user watermark). Lives on the base `AbstractRenderContext` because every writer supports it identically.
 
 ## Program watermark — `PhloxProgramWatermark`
 
@@ -72,20 +72,23 @@ public final class PhloxProgramWatermark
 
   @Nullable
   public static WatermarkSpec getInstance () { return s_aActive; }
+
+  /** Restores the open-source default. Useful for tests that changed the instance. */
+  public static void resetToOpenSourceDefault () { s_aActive = OPEN_SOURCE_DEFAULT; }
 }
 ```
 
 **Default behaviour (open-source build):** a small, low-opacity attribution line in the bottom-right corner of every page. Just visible enough that an observer can tell the document was rendered with `phlox`, but not large enough to clutter the layout.
 
-**Commercial distribution:** the commercial JAR calls `PhloxProgramWatermark.setInstance(null)` in a static initializer (typically gated on a license check) and the attribution disappears. The same hook can also replace the spec with a different marker — e.g. a customer's vendor brand.
+**Commercial distribution:** the commercial JAR calls `PhloxProgramWatermark.setInstance(null)` in a static initialiser (typically gated on a licence check) and the attribution disappears. The same hook can also replace the spec with a different marker — e.g. a customer's vendor brand.
 
 **Apache 2.0 reminder.** The library is Apache-licensed; nothing stops a user from calling `setInstance(null)` themselves. This is by design — the watermark is a deliberate, easily-overridden signal, not a DRM mechanism. Its purpose is to make the default "look" of an open-source render distinct from a commercial one without forcing a build flag.
 
-## How writers realize a watermark
+## How writers realise a watermark
 
 ### `HtmlInvoiceWriter`
 
-For each non-null watermark, the writer emits one `<div>` inside `<body>` with class `phlox-watermark-user` / `phlox-watermark-program` and an inline style block in `<head>`. The CSS uses `position: fixed` for on-screen viewing and a `@media print` block so the watermark also lands on printed pages. Colour, opacity and rotation of the user watermark come from the `WatermarkSpec` and are written as an inline `style` on its `<div>`, which overrides the stylesheet:
+For each non-null watermark, the writer emits one `<div>` inside `<body>` with class `phlox-watermark-user` / `phlox-watermark-program` (with the prefix of `setCssClassPrefix`). The rules for these classes are part of the embedded stylesheet `phlox-default.tcss` in `<head>`. The CSS uses `position: fixed` for on-screen viewing and a `@media print` block so the watermark also lands on printed pages. Colour, opacity and rotation of the user watermark come from the `WatermarkSpec` and are written as an inline `style` on its `<div>`, which overrides the stylesheet. The program watermark only takes its text from the `WatermarkSpec`: it is a link to the phlox project that opens in the window named `phlox`:
 
 ```html
 <style>
@@ -101,24 +104,25 @@ For each non-null watermark, the writer emits one `<div>` inside `<body>` with c
   }
   .phlox-watermark-program {
     position: fixed; bottom: 4mm; right: 4mm;
-    font-size: 0.5em; color: rgba(128,128,128,0.35);
-    pointer-events: none; z-index: 9999;
+    font-size: 0.8em; color: rgba(100,100,100,0.6);
+    z-index: 9999;
   }
+  .phlox-watermark-program a { color: inherit; }
 </style>
 <body>
   <div class="phlox-watermark-user" style="color:rgba(128,128,128,0.12);transform:translate(-50%,-50%) rotate(-30.0deg);" aria-hidden="true">ENTWURF</div>
-  <div class="phlox-watermark-program" aria-hidden="true">Generated by phlox · …</div>
+  <div class="phlox-watermark-program"><a href="https://github.com/phax/phlox" target="phlox">Generated by phlox · …</a></div>
   …
 </body>
 ```
 
 No JavaScript is required. The print-media behaviour for repeating watermarks across page breaks is browser-implemented and works in all modern engines (Chromium, Firefox, WebKit). If the rendered HTML is later converted to PDF by a headless browser, the watermark survives that path too.
 
-`aria-hidden="true"` keeps the watermark out of accessibility trees and out of "select all" copy-paste, matching how user-agent print stylesheets handle decorative overlays.
+On the user watermark, `aria-hidden="true"` keeps it out of accessibility trees and `user-select: none` out of "select all" copy-paste, matching how user-agent print stylesheets handle decorative overlays. The program watermark is a link, so it stays visible to assistive technology.
 
 ### `PdfInvoiceWriter`
 
-The user watermark is a `PLTextWatermark` of `ph-pdf-layout` (`PageLayoutPDF.addWatermark`). It is drawn after the layout is complete, on every page and **behind** the page content, so it never hides text. Text, colour, rotation, font size and position come from the `WatermarkSpec`; the centred watermark uses the bold font of the font family, the others the regular font. The opacity is simulated by lightening the colour towards white, so the PDF contains no transparency. In a tagged PDF (PDF/A-3a) the watermark is an artifact and not part of the logical structure.
+The user watermark is a `PLTextWatermark` of `ph-pdf-layout` (`PageLayoutPDF.addWatermark`). It is drawn after the layout is complete, on every page and **behind** the page content, so it never hides text. Text, colour, rotation, font size and position come from the `WatermarkSpec`; the centred watermark uses the bold font of the font family, the others the regular font. The opacity is simulated by lightening the colour towards white, so the PDF contains no transparency. In a tagged PDF (PDF/A-3a, PDF/UA) the watermark is an artifact and not part of the logical structure.
 
 The program watermark is not drawn as a watermark: it is the page footer of the layout, a right-aligned text that links to the phlox project. In a tagged PDF the footer is an artifact; its link is still in the structure tree.
 

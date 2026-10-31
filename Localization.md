@@ -1,4 +1,4 @@
-# Localization
+# Localisation
 
 The intermediate model carries **no human text** — only EN 16931 identifiers and raw values. Writers translate those identifiers into a chosen language at render time. The same translation path is exposed to custom templates through the `{{label:...}}` placeholder — see [[Template Language]] — so a single language-independent template renders correctly in every supported locale.
 
@@ -9,13 +9,15 @@ The intermediate model carries **no human text** — only EN 16931 identifiers a
 | `en` (English) | First class | `phlox-labels_en.properties` |
 | `de` (German) | First class | `phlox-labels_de.properties` |
 | `es` (Spanish) | First class | `phlox-labels_es.properties` |
+| `fr` (French) | First class | `phlox-labels_fr.properties` |
+| `nl` (Dutch) | First class | `phlox-labels_nl.properties` |
 | anything else | Falls back to `en` | — |
 
 Adding a language is a matter of dropping a translated properties file onto the classpath. No code changes.
 
 ## Resource bundle structure
 
-There are **two** bundles, both packaged in `phlox-api`:
+There is **one** bundle, packaged in `phlox-api`. The names of code list values are not part of it:
 
 ### `phlox-labels` — section titles and BG/BT labels
 
@@ -25,11 +27,11 @@ Keyed by EN 16931 identifier:
 # phlox-labels_en.properties
 BT-1   = Invoice number
 BT-2   = Invoice issue date
-BT-5   = Currency
+BT-5   = Invoice currency code
 BG-4   = Seller
 BG-7   = Buyer
 BG-22  = Document totals
-BG-25  = Invoice lines
+BG-25  = Invoice line
 # ... one entry per BG and per BT used by writers
 ```
 
@@ -37,11 +39,11 @@ BG-25  = Invoice lines
 # phlox-labels_de.properties
 BT-1   = Rechnungsnummer
 BT-2   = Rechnungsdatum
-BT-5   = Währung
+BT-5   = Rechnungswährung
 BG-4   = Verkäufer
 BG-7   = Käufer
 BG-22  = Dokumentensummen
-BG-25  = Rechnungspositionen
+BG-25  = Rechnungsposition
 ```
 
 Plus a small set of synthetic keys for things that don't correspond to a single BT:
@@ -62,6 +64,7 @@ section.totals.subtotal           = Subtotal
 section.totals.vat                = VAT
 section.totals.total              = Total
 section.totals.due                = Amount due
+# ...
 ```
 
 ### Code list values
@@ -76,21 +79,22 @@ package com.helger.phlox.api.i18n;
 public interface IPhloxLabelResolver
 {
   /** Looks up a section/BG/BT label. Returns the key itself on miss. */
-  @Nonnull
-  String getLabel (@Nonnull String sKey, @Nonnull Locale aLocale);
+  @NonNull
+  String getLabel (@NonNull String sKey, @NonNull Locale aLocale);
 
   /** Looks up a code-list value description. Returns the code itself on miss. */
-  @Nonnull
-  String getCodeLabel (@Nonnull String sListName, @Nonnull String sCode, @Nonnull Locale aLocale);
+  @NonNull
+  String getCodeLabel (@NonNull String sListName, @NonNull String sCode, @NonNull Locale aLocale);
 }
 
 public final class DefaultPhloxLabelResolver implements IPhloxLabelResolver
 {
   // ResourceBundle-backed; used by all writers when none is supplied.
+  public static final DefaultPhloxLabelResolver INSTANCE = new DefaultPhloxLabelResolver ();
 }
 ```
 
-A caller who needs labels for branded terminology (e.g. "Invoice #" instead of "Invoice number") can supply a custom `IPhloxLabelResolver` through `RenderContext.setLabelResolver (...)` without rewriting any rendering code.
+A caller who needs labels for branded terminology (e.g. "Invoice #" instead of "Invoice number") can supply a custom `IPhloxLabelResolver` through `AbstractRenderContext.setLabelResolver (...)` without rewriting any rendering code.
 
 ## Code-list lookup chain
 
@@ -99,9 +103,10 @@ A caller who needs labels for branded terminology (e.g. "Invoice #" instead of "
 | List name | Source |
 |-----------|--------|
 | `allowancereason`, `chargereason`, `doctype`, `eas`, `icd`, `itemtype`, `notesubject`, `paymentmeans`, `referencequalifier`, `vatcategory`, `vatexemption`, `country`, `currency` | the enums `EEN16931*Code` of [`en16931-basics`](https://github.com/phax/en16931-basics) |
+| `vatpointdate` | BT-8: `EEN16931DueDateTypeCode` of `en16931-basics`, which knows the UNTDID 2005 codes (3, 35, 432) and the ones of the CII binding (5, 29, 72); English names only |
 | `unit` | `UnitCodes` of [`ph-codelists-unit`](https://github.com/phax/ph-codelists) (UN/ECE Recommendation 20 and 21); English names plus a German translation (`ph-codelists-unit_de.properties`) |
 
-Every list falls back to the English name if it has no text in the requested language. At the moment German names exist for the VAT categories, the payment means, the invoice type role (Rechnung / Gutschrift) and the unit codes; countries and currencies take the names of the JDK; the document types and all other lists are English only. A code that is in no list is shown as the code itself, with a WARN in the log. Translations are added in `en16931-basics` and `ph-codelists`, not in phlox, so every project benefits.
+Every list falls back to the English name if it has no text in the requested language. At the moment German names exist for the VAT categories, some of the payment means, the document types and the unit codes; countries and currencies take the names of the JDK; all other lists are English only. A code that is in no list is shown as the code itself, with a WARN in the log. Translations are added in `en16931-basics` and `ph-codelists`, not in phlox, so every project benefits.
 
 ## Label policy for the German bundle
 
@@ -111,29 +116,33 @@ The German BG/BT labels follow the German draft of EN 16931-1. Terms that the dr
 
 The Spanish BG/BT labels follow the Spanish names of the EN 16931 terms in Annex I of Orden HAC/1028/2026 (BOE-A-2026-20587), the Spanish e-invoicing order, where they match the meaning of the European term.
 
+## Label policy for the Dutch and French bundles
+
+The Dutch and French BG/BT labels follow the translated EN 16931-1:2026 published by the Belgian NBN. Most of the section labels are based on it too.
+
 ## Fallback rules
 
 | Situation | Behaviour |
 |-----------|-----------|
-| Locale not present in bundle | `ResourceBundle.getBundle` falls back through the standard parent chain (`de_AT` → `de` → `en`). |
+| Locale not present in bundle | `ResourceBundle.getBundle` uses the closest bundle (`de_AT` → `de`). A language without a bundle uses `en`, never the default locale of the JVM. |
 | Key missing in selected language but present in `en` | Use the `en` value. |
-| Key missing everywhere | Return the key (`"BT-99"`) so the gap is visible in output. Log once at WARN. |
+| Key missing everywhere | Return the key (`"BT-99"`) so the gap is visible in output. Log at WARN on every lookup. |
 | Code missing in the code list | The code itself is returned, with a WARN in the log. |
 
 ## Date and number formatting
 
 Locale also drives:
 
-- `DateTimeFormatter.ofLocalizedDate (FormatStyle.MEDIUM).withLocale (locale)` for all dates.
+- `PDTFormatter.getFormatterDate (style, locale, EDTFormatterMode.PRINT)` for all dates; the style comes from `PhloxFormatOptions` (default `FormatStyle.MEDIUM`).
 - `NumberFormat.getCurrencyInstance (locale)` for amounts, **but** the actual currency comes from `BT-5` (not from the locale), so the formatter is configured per-call with `setCurrency(...)`.
 - `NumberFormat.getPercentInstance (locale)` for percentages.
 
-These are the only locale-sensitive operations the writers perform.
+Apart from the label lookup and the capitals of PDF section and table headers (`String.toUpperCase (locale)`), these are the only locale-sensitive operations of the rendering.
 
 ## Adding a new language
 
 1. Translate `phlox-labels_en.properties` to `phlox-labels_<lang>.properties`.
 2. Drop the file onto the classpath — no other change is necessary. Code list names have their own translation mechanism in `en16931-basics` and `ph-codelists`.
-3. Pass `new RenderContext().setLocale(new Locale("<lang>"))` to the writer.
+3. Pass `new HtmlRenderContext ().setLocale (Locale.forLanguageTag ("<lang>"))` (or the context of another writer) to the writer.
 
 Adding a language inside the project (so it ships in the JAR) is a documentation-only PR — the build picks up the new files automatically.

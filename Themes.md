@@ -11,19 +11,19 @@ final PdfRenderContext aPdfCtx = new PdfRenderContext ().applyTheme (aTheme);
 final TextRenderContext aTextCtx = new TextRenderContext ().applyTheme (aTheme);
 ```
 
-From the command line: `--theme my-theme.json`. The other options of the command line (`--lang`, `--template`, `--logo`, `--watermark`) win over the theme.
+From the command line: `--theme my-theme.json`. The other options of the command line (`--lang`, `--template`, `--logo`, `--font`, `--watermark`) win over the theme.
 
 phlox stays stateless: nothing is read implicitly. A theme only changes a context when the caller applies it, and only the values that are in the theme.
 
 ## Rules of the file
 
 - **Comments:** JSON has none, so every key that starts with `$` is ignored, at any level: `"$comment": "..."`.
-- **Strict keys:** an unknown key is an error with the place of the key (`pdf.pageSzie`), so a typo is found.
+- **Strict keys:** an unknown key is an error with the place of the key (`pdf.pageSzie`), so a typo is found. `PhloxThemeReader` checks the top level and the variables; the keys and the values of `common`, `html` and `pdf` are checked by `applyTheme`, so only the parts that a context applies (plain text: `common`).
 - **Variables:** the object `variables` defines values like CSS custom properties. A name starts with `--`. A value is used in any text value, also in the value of another variable, with `var(--name)` or `var(--name, fallback)`. The fallback may contain balanced parentheses, for example another `var(...)`. A variable that is not defined and has no fallback, and a variable that refers to itself, are errors.
 - **Numbers:** a value that has to be a number can be a JSON number or a text, so it can be `"var(--size)"`.
 - **Colours:** `#rgb`, `#rrggbb`, `#rrggbbaa` (the alpha value is ignored), `rgb(r, g, b)`, `white` and `black`.
 - **Lengths:** a number of points, or a number with `mm`, `cm`, `in`, `pt` or `px` (0.75 pt): `"20mm"`.
-- **Relative paths** (logo, template, stylesheet) are relative to the folder of the theme file; `classpath:path` reads a resource.
+- **Relative paths** (logo, template, stylesheet, fonts) are relative to the folder of the theme file; `classpath:path` reads a resource.
 
 ## The default colours
 
@@ -48,9 +48,9 @@ The HTML writer writes all variables into the page as CSS custom properties (`:r
 | `locale` | language tag, like `de` or `de-AT` |
 | `dateStyle` | `short`, `medium`, `long`, `full` |
 | `amountFractionDigits`, `percentFractionDigits` | number of decimals |
-| `negativeStyle` | how negative numbers are shown (`minus-sign`) |
+| `negativeStyle` | how negative numbers are shown (`minus-sign`, `parentheses`) |
 | `annotateBtIDs` | `true` or `false` |
-| `template` | `default`, `classpath:path` or the path of a `.ptpl` file |
+| `template` | `default`, `classpath:path` or the path of a `.ptpl` file. It is loaded with the coverage mode `WARN`; use `--template-coverage REJECT` or `PhloxTemplate.checkCoverage (...)` to be stricter (see [[Template Language]]) |
 | `logo` | path of a PNG, JPEG or GIF file, or `classpath:path` |
 | `watermark` | object: `text` (required), `opacity`, `rotation`, `color`, `position` (`center`, `top`, `bottom`, `footer-right`), `fontSize`, `repeatPerPage` |
 
@@ -77,7 +77,7 @@ The label resolver is code and cannot be set in a theme.
 | `bodyFont`, `headerFont`, `tableHeaderFont` | object: `size`, `bold`, `color` (`bold` selects the bold font of `fonts`) |
 | `blockStyles` | the look of the blocks that the template names with `{{class:name}}`, `{{group:name}}` and `{{row:name}}` (see [[Template Language]]) |
 
-A block style has the keys `fill`, `text`, `padding`, `borderTop` and `borderBottom` (objects with `color` and `width`), `fontSize`, `bold`, `widthPercent` and `keepTogether` (`true` moves the group to the next page as a whole instead of splitting it; the default style `pay` does that; a group that is higher than a page cannot be kept together) (the width of a cell in a row). A style **changes the style of the same name**, so `{"due": {"padding": 10}}` keeps the colours of the default. `extends` starts from another style, and `reset: true` starts from nothing.
+A block style has the keys `fill`, `text`, `padding`, `borderTop` and `borderBottom` (objects with `color`, which is required, and `width`; both lines share one width, 0.75 pt by default), `fontSize`, `bold`, `widthPercent` (the width of a cell in a row) and `keepTogether` (`true` moves the group to the next page as a whole instead of splitting it; the default style `pay` does that; a group that is higher than a page cannot be kept together). A style **changes the style of the same name**, so `{"due": {"padding": 10}}` keeps the colours of the default. `extends` starts from another style, and `reset: true` starts from nothing.
 
 The colour variables register the block styles and the section header fonts of the default template again, so the explicit values of the `pdf` part are applied after them.
 

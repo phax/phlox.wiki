@@ -2,7 +2,7 @@
 
 This page defines the **intermediate model** — the central Java data structure that every reader populates and every writer consumes. It is intentionally a 1:1 mapping of the EN 16931 semantic model: one Java type per Business Group (BG), one field per Business Term (BT).
 
-The shape below is derived from the EN 16931 three-way mapping at `../en16931-cii2ubl/docs/en16931-3way-mapping.md` (2017) and `../en16931-cii2ubl/docs/en16931-2026-syntax.md` (2026).
+The shape below is derived from the EN 16931 three-way mapping at `../en16931-cii2ubl/docs/en16931-2017-syntax.md` (2017) and `../en16931-cii2ubl/docs/en16931-2026-syntax.md` (2026).
 
 **One model for both editions.** The model is a superset: it carries every BG/BT of EN 16931:2017 *and* of EN 16931:2026. Terms that only exist in 2026 (marked *2026* below) stay empty (`null` / empty list) when an EN 16931:2017 document is read. `PhloxInvoice.getEdition()` tells which edition the reader assumed (`EEN16931Edition` from `en16931-basics`).
 
@@ -22,7 +22,7 @@ Every BT carries a **semantic data type** from EN 16931's fixed vocabulary. The 
 
 | EN 16931 type | Java rendering on the model | Default template formatter | Notes |
 |---|---|---|---|
-| Identifier | `String`, or `PhloxIdentifier{value, schemeID}` when a scheme is associated | as-is | Opaque or scheme-qualified. No localization. |
+| Identifier | `String`, or `PhloxIdentifier{value, schemeID}` when a scheme is associated | as-is | Opaque or scheme-qualified. No localisation. |
 | Document Reference | `String` | as-is | Reference to another document. Mechanically an Identifier; semantically called out by EN 16931 because templates may want link styling. |
 | Date | `java.time.LocalDate` | `\| date:long` (locale-aware) | Renderer uses `DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)` by default. |
 | Code | `String` (always referencing a code list) | `\| code:<listName>` (locale-aware) | Resolved through the code lists of `en16931-basics` and `ph-codelists`, see [[Localization]]. |
@@ -59,7 +59,7 @@ PhloxInvoice                              (root; corresponds to "the document")
   ├─ String sReceivingAdviceReference     BT-15
   ├─ String sDespatchAdviceReference      BT-16
   ├─ String sTenderOrLotReference         BT-17
-  ├─ PhloxInvoicedObjectIdentifier        BT-18 / BT-18-1
+  ├─ PhloxIdentifier                       BT-18 / BT-18-1
   ├─ String sBuyerAccountingReference     BT-19
   ├─ String sDeliveryNoteReference        BT-197 (2026)
   │
@@ -159,7 +159,7 @@ Replaces the single BT-20 string of the 2017 model. Readers of EN 16931:2017 doc
 | BT-32 | Seller tax registration ID | Identifier | 0..1 | `m_sTaxRegistration` |
 | BT-32-1 | Seller tax registration scheme identifier (*2026*) | Identifier | 0..1 | `m_sTaxRegistrationSchemeID` |
 | BT-33 | Seller additional legal info | Text | 0..1 | `m_sAdditionalLegalInfo` |
-| BT-34 / BT-34-1 | Electronic address + schemeID | Identifier | 1..1 | `m_aElectronicAddress` |
+| BT-34 / BT-34-1 | Electronic address + schemeID (0..1 since 2026) | Identifier | 0..1 | `m_aElectronicAddress` |
 | — | Postal address (BG-5) | — | 1..1 | `m_aPostalAddress` |
 | — | Contact (BG-6) | — | 0..1 | `m_aContact` |
 
@@ -193,10 +193,10 @@ Shared shape with BG-9.
 |----|------|------|-------|-------|
 | BT-44 | Buyer name | Text | 1..1 | `m_sName` |
 | BT-45 | Buyer trading name | Text | 0..1 | `m_sTradingName` |
-| BT-46 / BT-46-1 | Buyer identifiers | Identifier | 0..n | `m_aIdentifiers` |
+| BT-46 / BT-46-1 | Buyer identifiers (0..n since 2026) | Identifier | 0..n | `m_aIdentifiers` |
 | BT-47 / BT-47-1 | Legal registration ID + schemeID | Identifier | 0..1 | `m_aLegalRegistration` |
 | BT-48 | Buyer VAT identifier | Identifier | 0..1 | `m_sVatIdentifier` |
-| BT-49 / BT-49-1 | Electronic address + schemeID | Identifier | 1..1 | `m_aElectronicAddress` |
+| BT-49 / BT-49-1 | Electronic address + schemeID (0..1 since 2026) | Identifier | 0..1 | `m_aElectronicAddress` |
 | — | Postal address (BG-8) | — | 1..1 | `m_aPostalAddress` |
 | — | Contact (BG-9) | — | 0..1 | `m_aContact` |
 
@@ -250,6 +250,9 @@ Shared shape with BG-9.
 | BT-84 | Payment account identifier | Identifier | 1..1 | `m_sAccountIdentifier` |
 | BT-85 | Payment account name | Text | 0..1 | `m_sAccountName` |
 | BT-86 | Payment service provider ID | Identifier | 0..1 | `m_sServiceProviderID` |
+| BT-81 | Payment means of this account (not a term of BG-17; see below) | Code | 0..1 | `m_sPaymentMeansCode` |
+
+An invoice can have several payment means, but the model has only one BT-81, the code of the first one. `m_sPaymentMeansCode` keeps the code of the payment means that an account comes from, which the [EPC QR code](Template-Language#epc-qr-code) needs.
 
 ### BG-18 Payment Card (0..1) — `PhloxPaymentCard`
 
@@ -325,7 +328,7 @@ Renamed "Document level charges and taxes" in EN 16931:2026; BT-99…BT-104 beca
 
 Held in `PhloxDocumentTotals.thirdPartyCharges ()`.
 
-> BT-111 is the only amount on the model whose currency may differ from BT-5. The Mustache adapter routes `{{BT-111 | amount}}` through BT-6 when present (see [[Template Language]] format modifiers).
+> Apart from BT-117 with a BT-184, BT-111 is the only amount on the model whose currency may differ from BT-5. A template selects BT-6 as its currency with the modifier `amount:BT-6`: `{{BT-111 | amount:BT-6}}` (see [[Template Language]] format modifiers).
 
 ## BG-23 VAT Breakdown (1..n) — `PhloxVatBreakdown`
 
@@ -349,7 +352,7 @@ Held in `PhloxDocumentTotals.thirdPartyCharges ()`.
 | BT-124 | External document location | Identifier | 0..1 | `m_sExternalLocation` |
 | BT-125 | Attached document (binary) | Binary Object | 0..1 | `m_aAttachment` |
 | BT-125-1 | Attachment mime code | Code | 1..1 | `m_aAttachment.m_sMimeCode` |
-| BT-125-2 | Attachment filename | Text | 0..1 | `m_aAttachment.m_sFilename` |
+| BT-125-2 | Attachment filename (1..1 since 2026) | Text | 0..1 | `m_aAttachment.m_sFilename` |
 
 ## BG-25 Invoice Line (1..n) — `PhloxInvoiceLine`
 
@@ -466,6 +469,6 @@ PhloxAttachment                          (BT-125)
 
 ## Open questions deferred to implementation
 
-- **Multi-currency amounts (BT-111).** Held as a separate `PhloxMonetaryAmount{BigDecimal, String currency}` only for the one slot that may differ; everywhere else the model carries plain `BigDecimal` and the writer formats with the root currency from BT-5.
-- **Builder vs. setters.** Defer until first reader is written; mutable beans with `set*` methods are the default Helger pattern.
+- **Multi-currency amounts (BT-111).** Held as a plain `BigDecimal` like every other amount (`m_aTaxTotalAccountingCurrency`), with its currency in BT-6; everywhere else the writer formats with the root currency from BT-5.
+- **Builder vs. setters.** The model uses mutable beans with `set*` methods, the default Helger pattern.
 - **JSON serialization.** Will follow once readers and writers stabilize; intended for diagnostics, not for round-tripping.

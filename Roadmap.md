@@ -10,7 +10,7 @@ The first release contains all of the following. The work was done in steps, whi
 
 ### Foundations (EN 16931:2017)
 
-- [x] `phlox-parent` BOM with pinned `ph-commons`, `ph-ubl21`, `ph-cii-d16b`, `ph-oton-html`, `ph-pdf-layout`.
+- [x] `phlox-parent-pom` BOM with pinned `ph-commons`, `ph-ubl21`, `ph-cii-d16b`, `ph-oton-html`, `ph-pdf-layout`.
 - [x] `phlox-api` with the full intermediate model (every BG/BT from [[Domain Model]]), the base `RenderContext`, and the `WatermarkSpec` / `PhloxProgramWatermark` types.
 - [x] `phlox-api` resource bundles for English and German.
 - [x] `phlox-testfiles` module seeded with the curated EN 16931:2017 examples for UBL and CII; folder layout per [[Maven Module Structure]].
@@ -50,7 +50,7 @@ The first release contains all of the following. The work was done in steps, whi
 - [x] **New Maven module `phlox-template`** (see [[Maven Module Structure]]) — JMustache + commonmark-java + GFM extensions. `phlox-html`, `phlox-pdf` and `phlox-text` depend on it at compile scope.
 - [x] [[Template Language]] and [[Template Processing]] written; a single `.ptpl` template renders HTML, PDF and plain text. Grammar: **JMustache** for placeholders/loops/conditionals, **commonmark-java** (+ GFM tables and strikethrough) for block structure.
 - [x] `IPhloxTemplate` marker interface in `phlox-api`; `AbstractRenderContext.setTemplate(IPhloxTemplate)`. Without a template the writers use the default template.
-- [x] Mustache adapter (`PhloxInvoiceMustacheContext`, `PhloxModelRegistry` in `phlox-template`): BT/BG path resolution, format modifiers (`amount`, `date`, `percent`, `code:<list>`, …), `{{label:…}}` lookup through `IPhloxLabelResolver`, synthesized booleans (`logo`, `references_present`, `line_extras_present`). Modifiers are separated by a plain `|`.
+- [x] Mustache adapter (`PhloxInvoiceMustacheContext`, `PhloxModelRegistry` in `phlox-template`): BT/BG path resolution, format modifiers (`amount`, `date`, `percent`, `code:<list>`, …), `{{label:…}}` lookup through `IPhloxLabelResolver`, synthesised booleans (`logo`, `references_present`, `line_extras_present`). Modifiers are separated by a plain `|`.
 - [x] A language-independent default template `default.ptpl`; every literal string goes through `{{label:…}}`, so a new language only needs new `.properties` files.
 - [x] CommonMark post-pass for `{{class:…}}` (before a block or a table row) / `{{pagebreak}}` sentinels and image URL resolution (`data:`, `attachment:logo`, `attachment:BG-24[i]`, `classpath:`).
 - [x] `HtmlTemplateEmitter` and `PdfTemplateEmitter`. PDF inline styling uses `ph-pdf-layout-richtext`; `PdfRenderContext.putBlockStyle (name, PdfBlockStyle)` sets fill and text colour of `{{class:name}}` blocks and rows.
@@ -110,7 +110,7 @@ Generic PDF/A work is in `ph-pdf-layout`; `phlox` keeps only the invoice-specifi
 - [ ] Side-by-side bilingual rendering (one column EN, one DE) for cross-border audits.
 - [ ] EN 16931 extension support: render Peppol BIS Billing 3.0 extension fields when present in the source.
 - [ ] Optional embedded XSLT-FO comparison renderer for sanity-checking the PDF layout against the EU "Common View" stylesheet.
-- [ ] Additional language packs beyond `en` / `de` (e.g. `fr`, `it`, `es`, `nl`) — each new language is one `phlox-labels_<lang>.properties` file in `phlox-api`; the names of the code list values come from `en16931-basics` and `ph-codelists-unit`.
+- [ ] Additional language packs beyond `de`, `en`, `es`, `fr` and `nl` (e.g. `it`) — each new language is one `phlox-labels_<lang>.properties` file in `phlox-api`; the names of the code list values come from `en16931-basics` and `ph-codelists-unit`.
 - [ ] `phlox-docx` (stretch goal) — Word-document renderer for users who need to edit the output. Consumes the same template AST.
 
 ## What is intentionally **not** on the roadmap

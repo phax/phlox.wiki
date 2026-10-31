@@ -10,7 +10,7 @@ package com.helger.phlox.api.read;
 public interface IInvoiceReader <SRC>
 {
   @Nullable
-  PhloxInvoice read (@Nonnull SRC aSource, @Nonnull ErrorList aErrors);
+  PhloxInvoice read (@NonNull SRC aSource, @NonNull ErrorList aErrors);
 }
 ```
 
@@ -78,14 +78,14 @@ CII D16B and D25A use identical namespaces, and a D16B instance also validates a
 Internally:
 
 1. Use `CIID16BCrossIndustryInvoiceTypeMarshaller` or `CIID25ACrossIndustryInvoiceTypeMarshaller`.
-2. Determine document kind (`INVOICE` vs `CREDIT_NOTE`) from `ExchangedDocument/TypeCode` (`EEN16931InvoiceTypeCode` from `en16931-basics`).
+2. Determine document kind (`INVOICE` vs `CREDIT_NOTE`) from `ExchangedDocument/TypeCode` (D25A: `EEN16931InvoiceTypeCode` from `en16931-basics`; D16B: fixed sets of codes in the reader).
 3. Walk the JAXB tree and populate the model from the **CII D16B** or **CII D25A** column of the mapping doc.
 
 **CII gotchas the readers have to deal with:**
 
 - **Discriminators.** Multiple BTs share the same parent element and are told apart by `TypeCode` (BT-17/18/BG-24), `ChargeIndicator` (BG-20/BG-21), `schemeID` (BT-31 VAT vs BT-32 tax-reg via `"VA"`/`"FC"`), or `@currencyID` (BT-110 vs BT-111). The readers filter by these on the way in.
-- **Date formats.** CII dates are `udt:DateTimeString` with `@format` `102` (`yyyyMMdd`); since 2026 BT-166 uses `208` (date and time with offset). All dates are normalized to `LocalDate`, BT-166 to `OffsetTime`.
-- **D25A changes.** `BuyerReferenceID` instead of `BuyerReference`, `GlobalID` only for the party identifiers BT-29/46/60/71, `CategoryCode` instead of `TypeCode` for the VAT category, `PersonName` or `DepartmentName` for contacts, `IBANID` or `ProprietaryID` for accounts, `Value` or `ValueMeasure` for item attributes.
+- **Date formats.** CII dates are `udt:DateTimeString` with `@format` `102` (`yyyyMMdd`); since 2026 BT-166 uses `208` (date and time with offset). All dates are normalised to `LocalDate`, BT-166 to `OffsetTime`.
+- **D25A changes.** `BuyerReferenceID` instead of `BuyerReference`, `GlobalID` only for the party identifiers BT-29/46/60/71 (with `ID` as a fallback for documents that follow the 2017 binding), `PersonName` or `DepartmentName` for contacts, `IBANID` or `ProprietaryID` for accounts, `Value` or `ValueMeasure` for item attributes.
 - **Sign of amounts.** CII credit notes carry positive amounts; the EN 16931 model also treats them as positive. No sign manipulation in the readers.
 
 ## Editions and the model
@@ -110,6 +110,6 @@ Each reader has a parallel JUnit test class that:
 1. Loads every example file from the shared `phlox-testfiles` module (see [[Maven Module Structure]]). The module organises files as `external/en16931/<edition>/<syntax>/...` for `<edition>` ∈ {`2017`, `2026`} and `<syntax>` ∈ {`ubl`, `cii`}.
 2. Parses it with the explicit factory of its edition and with `autoDetect ()` where the file carries a BT-24, and asserts that there are no errors and that the edition and the document kind are right.
 3. Spot-checks the new EN 16931:2026 terms on the `d25a-new-*` files (payment terms, third-party charges, line delivery, line references, ...).
-4. Checks the failure paths: `autoDetect ()` on a document without BT-24 and on input that is not XML.
+4. Checks the failure paths: `autoDetect ()` on a document without BT-24 and, for UBL, on input that is not XML.
 
 JSON snapshots of the whole `PhloxInvoice` are not implemented yet; the assertions above catch mapping regressions for the terms they name.

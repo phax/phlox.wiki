@@ -99,7 +99,7 @@ The default layout takes all its colours from seven variables. A theme that defi
 | `--phlox-faint` | `#98a2b3` | The footer text | Not used |
 | `--phlox-rule` | `#e4e7ec` | Thin lines (rules, table rows, quotes) | The lines between table rows |
 | `--phlox-wash` | `#f6f7f9` | Background of the totals | Background of the totals (block style `totals`) |
-| `--phlox-accent` | `#245c64` | Links, the document kind, the line below the header, the amount due, the labels of the payment block | The same: block styles `kind`, `rule`, `due` |
+| `--phlox-accent` | `#245c64` | Links, the document kind, the line below the header, the amount due, the labels of the payment block | The document kind, the line below the header and the amount due: block styles `kind`, `rule`, `due` |
 | `--phlox-accent-wash` | `#e8f1f2` | Background of the payment block | Background of the payment block (block style `pay`) |
 
 Pick the colours of the scale so that the text stays readable: `--phlox-ink` on white, white on `--phlox-accent` (the amount due is white on the accent), and `--phlox-muted` on `--phlox-wash`.
@@ -110,11 +110,13 @@ Rules for the values (colour formats, `var()`) are on the [[Themes]] page.
 
 ### The classes
 
-The HTML writer puts a class on every block. The classes of the default layout are in the stylesheet that ships with phlox (`phlox-default.tcss` in `phlox-html`). The prefix is `phlox-`; it can be changed with `html.cssClassPrefix`.
+The HTML writer puts a class on every block. The classes of the default layout are in the stylesheet that ships with phlox (`phlox-default.tcss` in `phlox-html`, where `{p}` stands for the prefix). The prefix is `phlox-`; it can be changed with `html.cssClassPrefix`.
 
 | Class | Element |
 |-------|---------|
 | `phlox-page` | The page |
+| `phlox-logo` | The image `attachment:logo` |
+| `phlox-watermark-user`, `phlox-watermark-program` | The watermarks |
 | `phlox-title`, `phlox-section-title`, `phlox-subsection-title` | Headings of level 1, 2 and 3 |
 | `phlox-table` | Every table |
 | `phlox-row` | A `{{row:name}}` of the template; it also has the class `phlox-name` |
@@ -133,7 +135,7 @@ The variables of the theme are also written into the page as CSS custom properti
 
 There is a difference between the two ways to add CSS, which is easy to miss:
 
-- In `customStylesheet`, `var(--name)` is replaced **when the theme is read**, as in every text value of the theme. The generated CSS contains the colour (`.phlox-title{color:#1a56db}`). The variable must be defined in the theme, otherwise reading the theme fails.
+- In `customStylesheet`, `var(--name)` is replaced **when the theme is applied**, as in every text value of the theme. The generated CSS contains the colour (`.phlox-title{color:#1a56db}`). The variable must be defined in the theme, otherwise applying the theme fails.
 - A CSS file is not changed. `var(--name)` stays as it is and is resolved by the browser, so the file can also use the variables of the default stylesheet that the theme does not define.
 
 ## Level 2: PDF
@@ -148,11 +150,11 @@ The PDF is not drawn from CSS, so it has its own settings. They are in the `pdf`
 | `tableHeaderFont` | The table headers. Default: 7.5 pt, bold, `--phlox-muted` |
 | `blockStyles` | The look of the blocks that the template names, see below |
 
-A font setting has the keys `size`, `bold` and `color`; only the keys that are named change. The font family cannot be changed in a theme.
+A font setting has the keys `size`, `bold` and `color`; only the keys that are named change. The font family is set with `pdf.fonts`, see [Fonts and other scripts](Styling#fonts-and-other-scripts).
 
 ### Block styles
 
-A block that the template names with `{{class:name}}`, `{{group:name}}` or `{{row:name}}` is styled by the block style of that name. The default layout registers these styles:
+A block that the template names with `{{class:name}}`, `{{group:name}}` or `{{row:name}}` is styled by the block style of that name. A block with several names gets all their styles, and a later one wins for what it sets. The default layout registers these styles:
 
 | Name | Look |
 |------|------|
@@ -166,6 +168,7 @@ A block that the template names with `{{class:name}}`, `{{group:name}}` or `{{ro
 | `pay` | The payment block: `--phlox-accent-wash` background, padding 10 |
 | `foot` | The footer: muted, 7.5 pt |
 | `head-logo`, `totals-col` | The width of a cell in a row: 25 % and 42 % |
+| `totals-due` | Light grey background; not used by the default template |
 
 A block style has the keys `fill`, `text`, `padding`, `borderTop`, `borderBottom` (objects with `color` and `width`), `fontSize`, `bold`, `widthPercent` and `keepTogether` (the group is never split between two pages; the default `pay` style has it). A style in a theme **changes the style of the same name** and keeps the rest, so `{"pay": {"padding": 14}}` only changes the padding. `extends` starts a new style from another one, and `reset: true` starts from nothing. All keys are described on the [[Themes]] page.
 
@@ -173,7 +176,7 @@ What the PDF cannot do: there is no inline colour, underline or font size, becau
 
 ## Fonts and other scripts
 
-**HTML** uses the fonts of the browser, and the page declares UTF-8, so any script works as long as the reader has a font for it. To make the invoice look the same everywhere, embed a font with `html.fonts` (same keys as `pdf.fonts`; `.ttf`, `.otf`, `.woff` and `.woff2` files work). The files become `@font-face` rules with `data:` URIs inside the stylesheet, so the HTML stays one file and gets larger, and `body` uses the font before the default font stack. A style without a file is synthesized by the browser from the regular font. The fonts are part of the embedded stylesheet, so they need `embeddedStylesheet` (the default). In Java, use `HtmlRenderContext.setFontFamily (HtmlFontFamily)`.
+**HTML** uses the fonts of the browser, and the page declares UTF-8, so any script works as long as the reader has a font for it. To make the invoice look the same everywhere, embed a font with `html.fonts` (same keys as `pdf.fonts`; `.ttf`, `.otf`, `.woff` and `.woff2` files work). The files become `@font-face` rules with `data:` URIs inside the stylesheet, so the HTML stays one file and gets larger, and `body` uses the font before the default font stack. A style without a file is synthesised by the browser from the regular font. The fonts are part of the embedded stylesheet, so they need `embeddedStylesheet` (the default). In Java, use `HtmlRenderContext.setFontFamily (HtmlFontFamily)`.
 
 **Command line:** `--font <file>` (with `--font-bold`, `--font-italic` and `--font-bold-italic`) sets the fonts of HTML **and** PDF in one go; the options win over the theme. The PDF needs a `.ttf` or `.otf` file.
 
@@ -211,7 +214,7 @@ Call `setFontFamily` before you change the sizes and colours of the fonts; it sw
 Things to know:
 
 - **Choose the font by its characters.** Roboto contains Latin, Cyrillic and Greek and the euro and rouble signs; it is what the tests use (`PdfSyntheticInvoiceTest`). Open Sans has the same scripts, but not the rouble sign. Other fonts of ph-fonts cover Chinese (Noto Sans SC, TC, HK) and Arabic (Markazi); these are not tested with phlox.
-- **Code is not covered.** Text in backticks (the IBAN in the default template, for example) is always Courier, so characters outside Western European languages in such text are still drawn as `?`.
+- **Code blocks are not covered.** Text in backticks (the IBAN in the default template, for example) uses the family, but a fenced or indented code block is always Courier, so characters outside Western European languages in such a block are still drawn as `?`.
 - **Licences are yours.** phlox does not ship any font. Check the licence of the font you embed; the ph-fonts project lists the licence of each family.
 - **Watermarks follow the family.** A user watermark in Cyrillic or Greek needs the family as well.
 
@@ -229,7 +232,7 @@ When the structure has to change, and not only the look, write your own `.ptpl` 
 
 ## Mistakes the reader catches
 
-- An unknown key is an error with its place (`pdf.pageSzie`), so a typo does not silently do nothing.
+- An unknown key is an error with its place (`pdf.pageSzie`), so a typo does not silently do nothing. The keys of `common`, `html` and `pdf` are checked when the theme is applied.
 - A variable that is not defined, and has no fallback, is an error.
 - A name in `blockStyles` that the template never uses is not an error; it simply has no effect.
-- A font file that is missing, is not a `.ttf` or `.otf` file or cannot be loaded is an error with the place of the key (`pdf.fonts.regular`, `html.fonts.regular`).
+- A font file that is missing, is not a `.ttf` or `.otf` file or cannot be loaded is an error with the place of the key (`pdf.fonts.regular`, `html.fonts`). For HTML `.woff` and `.woff2` files work as well.

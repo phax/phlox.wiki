@@ -30,7 +30,7 @@ The setters are listed in [[Configuration Properties]].
 | `--zugferd` | Create a ZUGFeRD / Factur-X hybrid invoice from a CII invoice |
 | `--zugferd-profile <profile>` | Override the profile derived from BT-24: `MINIMUM`, `'BASIC WL'`, `BASIC`, `'EN 16931'`, `EXTENDED` or `XRECHNUNG` |
 
-`--embed-source`, `--embed-attachments` and `--zugferd` use PDF/A-3b unless `--pdfa` is given. All options need `--font` (or `pdf.fonts` in the theme) and `--format PDF`.
+`--embed-source`, `--embed-attachments` and `--zugferd` use PDF/A-3b unless `--pdfa` is given. `--embed-source` and `--zugferd` exclude each other, and `--zugferd-profile` requires `--zugferd`. All options need `--font` (or `pdf.fonts` in the theme) and `--format PDF`.
 
 ```
 java -jar phlox-cli-full.jar -i invoice-cii.xml -f PDF -o invoice.pdf --zugferd --pdfa 3a --pdfua --font Roboto-Regular.ttf --font-bold Roboto-Bold.ttf
@@ -57,7 +57,7 @@ For PDF/A-3a and PDF/UA the PDF is tagged. The structure follows the template:
 | Paragraphs, table cells, list item text | `P` |
 | Tables | `Table` / `TR` / `TD`; cells of the header row `TH` with the scope column |
 | Bullet and numbered lists | `L` / `LI` / `Lbl` / `LBody` |
-| Images (logo, attachments) | `Figure` with the alternative text of the template (`Logo` or `Image` if it has none) |
+| Images (logo, QR code, attachments) | `Figure` with the alternative text of the template (`Logo` or `Image` if it has none) |
 | Links | `Link` with the link annotation and its target as description |
 | `{{group:}}` / `{{row:}}` | `Div` |
 | Quotes | `BlockQuote` |

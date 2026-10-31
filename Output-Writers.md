@@ -1,26 +1,25 @@
 # Output Writers
 
-A **writer** consumes a `PhloxInvoice` plus an output-typed `RenderContext` subclass and produces an output artifact. Writers contain all the presentation logic: layout, label lookup, locale-aware formatting.
+A **writer** consumes a `PhloxInvoice` plus an output-typed `AbstractRenderContext` subclass and produces an output artifact. The template (`phlox-template`) resolves the labels and formats the values; the emitter of the writer turns the result into the medium.
 
 ## SPI
 
 ```java
 package com.helger.phlox.api.write;
 
-public interface IInvoiceWriter <O, CTX extends RenderContext>
+public interface IInvoiceWriter <CTX extends AbstractRenderContext <CTX>>
 {
-  @Nonnull
-  O write (@Nonnull PhloxInvoice aInvoice, @Nonnull CTX aCtx);
+  void writeTo (@NonNull PhloxInvoice aInvoice, @NonNull CTX aCtx, @NonNull @WillClose OutputStream aOut) throws Exception;
 }
 ```
 
-Each writer binds its own `CTX` type so the compiler rejects accidental mixups (e.g. passing a `PdfRenderContext` to the HTML writer).
+Each writer binds its own `CTX` type so the compiler rejects accidental mixups (e.g. passing a `PdfRenderContext` to the HTML writer). The stream is closed by the writer, and text formats are UTF-8 encoded. Concrete writers add convenience methods on top.
 
-The base `RenderContext` lives in `phlox-api` and carries only the syntax-neutral knobs (locale, label resolver, logo, format options, annotate-IDs, and an optional `IPhloxTemplate` for layout customization — see [[Template Language]]). Output-specific extras live on subclasses defined alongside the writer: `HtmlRenderContext` in `phlox-html`, `PdfRenderContext` in `phlox-pdf`, `TextRenderContext` in `phlox-text`. See [[Configuration Properties]] for the full setter inventory.
+The base `AbstractRenderContext` lives in `phlox-api` and carries only the syntax-neutral knobs (locale, label resolver, logo, format options, annotate-IDs, user watermark, and an optional `IPhloxTemplate` for layout customisation — see [[Template Language]]). Output-specific extras live on subclasses defined alongside the writer: `HtmlRenderContext` in `phlox-html`, `PdfRenderContext` in `phlox-pdf`, `TextRenderContext` in `phlox-text`. See [[Configuration Properties]] for the full setter inventory.
 
 ## Layout
 
-All writers render through the same template, so the HTML, PDF and plain-text renderings of an invoice show the same content in the same order. Without `RenderContext.setTemplate (...)` the writers use the default template, `PhloxTemplate.getDefault ()`. A caller who needs a different structure supplies a `.ptpl` and the writers walk that instead - see [[Template Language]].
+All writers render through the same template, so the HTML, PDF and plain-text renderings of an invoice show the same content in the same order. Without `AbstractRenderContext.setTemplate (...)` the writers use the default template, `PhloxTemplate.getDefault ()`. A caller who needs a different structure supplies a `.ptpl` and the writers walk that instead - see [[Template Language]].
 
 The default template is laid out as follows:
 
@@ -36,28 +35,29 @@ Amounts and percentages are always in right-aligned columns, and the number neve
 
 ### `HtmlInvoiceWriter` (module `phlox-html`)
 
-`implements IInvoiceWriter <String, HtmlRenderContext>`. Produces a complete HTML5 document.
+`implements IInvoiceWriter <HtmlRenderContext>`. Produces a complete HTML5 document.
 
 ```java
 final HtmlRenderContext aCtx = new HtmlRenderContext ().setLocale (Locale.GERMAN);
-final HCHtml aHtml = new HtmlInvoiceWriter ().writeAsHcHtml (aInvoice, aCtx);
-final String sHTML = HCRenderer.getAsHTMLString (aHtml, HCSettings.getMutableConversionSettings ());
-// or
+final String sHTML = new HtmlInvoiceWriter ().writeAsString (aInvoice, aCtx);
+// or, UTF-8 encoded
 new HtmlInvoiceWriter ().writeTo (aInvoice, aCtx, aOutputStream);
+// or the tree, without serialising it
+final HCHtml aHtml = new HtmlInvoiceWriter ().writeAsHcHtml (aInvoice, aCtx);
 ```
 
 Built on `ph-oton-html`:
 
 - Root element: `com.helger.html.hc.html.root.HCHtml` with `HCHead` (CSS) + `HCBody` (layout).
-- Sections built from `HCDiv`, `HCTable`, `HCSpan` (from `ph-oton-html` subpackages).
-- CSS: a single embedded stylesheet (`<style>` in `<head>`) with class names prefixed by `HtmlRenderContext.m_sCssClassPrefix` (default `phlox-`). Inline styles only where strictly needed. Driven by `setEmbeddedStylesheet(...)` / `setCustomStylesheet(...)` on the context.
-- Rendering: `HCRenderer.getAsHTMLString(...)` for a `String`, `HCRenderer.writeHtmlTo(...)` for streaming output.
+- Sections built from `HCDiv`, `HCTable`, `HCP` (from `ph-oton-html` subpackages).
+- CSS: a single embedded stylesheet (`<style>` in `<head>`) with class names prefixed by `HtmlRenderContext.getCssClassPrefix ()` (default `phlox-`). Inline styles only where strictly needed. Driven by `setEmbeddedStylesheet(...)` / `setCustomStylesheet(...)` on the context.
+- Rendering: `HCRenderer.getAsHTMLString(...)` for a `String`; `writeTo` writes this string as UTF-8.
 
-**Why HC and not raw strings:** safety (auto-escapes), reuse, no template language to learn. The same approach the Helger stack already uses.
+**Why HC and not raw strings:** safety (auto-escapes), reuse. The same approach the Helger stack already uses.
 
 ### `PdfInvoiceWriter` (module `phlox-pdf`)
 
-`implements IInvoiceWriter <Void, PdfRenderContext>`. Produces a PDF.
+`implements IInvoiceWriter <PdfRenderContext>`. Produces a PDF.
 
 ```java
 final PdfRenderContext aCtx = new PdfRenderContext ().setLocale (Locale.GERMAN);
@@ -69,8 +69,8 @@ new PdfInvoiceWriter ().writeTo (aInvoice, aCtx, aOutputFile);
 Built on `ph-pdf-layout`:
 
 - Top-level: `com.helger.pdflayout.PageLayoutPDF` containing one `com.helger.pdflayout.base.PLPageSet`. Page size and margins come from `PdfRenderContext.setPageSize(...)` / `.setMargins(...)` (default A4 portrait, 20 mm margins).
-- Layout primitives: `PLVBox`, `PLHBox` for the section grid, `PLTable` for tabular data (invoice lines, VAT breakdown), `PLText` for everything else.
-- Fonts: `com.helger.pdflayout.spec.FontSpec` instances on `PdfRenderContext` (`setBodyFont`, `setHeaderFont`, `setTableHeaderFont`). Defaults: Helvetica 10pt body, Helvetica-Bold 12pt section headings. The font family (`setFontFamily`, or `pdf.fonts` in a theme) replaces Helvetica by embedded fonts; this is needed for text that is not Western European, see [[Styling]].
+- Layout primitives: `PLVBox`, `PLHBox` for the section grid, `PLTable` for tabular data (invoice lines, VAT breakdown), `PLRichText` from `ph-pdf-layout-richtext` for text.
+- Fonts: `com.helger.pdflayout.spec.FontSpec` instances on `PdfRenderContext` (`setBodyFont`, `setHeaderFont`, `setTableHeaderFont`). Defaults: Helvetica 10pt body, Helvetica-Bold 8pt section headings, Helvetica-Bold 7.5pt table headers. The font family (`setFontFamily`, or `pdf.fonts` in a theme) replaces Helvetica by embedded fonts; this is needed for text that is not Western European, see [[Styling]].
 - Rendering: `PageLayoutPDF.renderTo(outputStream)` or `.renderTo(file)`.
 
 **Page break policy:** `ph-pdf-layout` breaks the pages itself. The writer adds a `PLPageBreak` only for a `{{pagebreak}}` of the template. On top of that:
@@ -138,22 +138,22 @@ In the CLI: `--format TEXT`, written to stdout when `--out` is omitted.
 
 ## Locale-aware formatting
 
-All writers route every formatted value through `PhloxFormat` helpers in `phlox-api`:
+The values of a template are formatted by the `PhloxFormat` helpers in `phlox-api` (called from `PhloxInvoiceMustacheContext` in `phlox-template`), so all writers get the same text:
 
 | Value type | Helper | Behaviour |
 |------------|--------|-----------|
-| `BigDecimal` amount | `PhloxFormat.amount (val, currency, locale)` | Group separators, fraction digits from currency; currency symbol position from locale (e.g. `1.234,56 €` for `de-DE`, `€1,234.56` for `en-US`). |
-| `BigDecimal` percentage | `PhloxFormat.percent (val, locale)` | Two decimals, `%` suffix. |
-| `LocalDate` | `PhloxFormat.date (val, locale)` | `DateTimeFormatter.ofLocalizedDate (FormatStyle.MEDIUM)` per locale. |
-| Code-list value | `PhloxFormat.codeListLabel (listName, code, locale)` | Looks up a human label from a code-list resource bundle; falls back to the code itself. |
+| `BigDecimal` amount | `PhloxFormat.amount (val, currency, locale, options)` | Group separators, fraction digits from currency unless `PhloxFormatOptions` overrides them; currency symbol position from locale (e.g. `1.234,56 €` for `de-DE`, `€ 1,234.56` for `en-US`). The spaces are non-breaking. |
+| `BigDecimal` percentage | `PhloxFormat.percent (val, locale, options)` | Two decimals unless `PhloxFormatOptions` overrides them, percent sign from locale (`19.00%`, `19,00 %`). |
+| `LocalDate` | `PhloxFormat.date (val, locale, options)` | `PDTFormatter.getFormatterDate (style, locale, EDTFormatterMode.PRINT)`; the style comes from `PhloxFormatOptions` (default `FormatStyle.MEDIUM`). |
+| Code-list value | `AbstractRenderContext.codeLabel (listName, code)` | Asks `IPhloxLabelResolver.getCodeLabel`; falls back to the code itself. |
 
-This is the only place where `Locale` enters the call graph. Models contain raw values.
+Models contain raw values; the locale only enters at render time.
 
 ## Label lookup
 
 All writers fetch human-readable text from a `IPhloxLabelResolver` whose default implementation reads a Java `ResourceBundle`. Keys are EN 16931 IDs (`BT-1`, `BG-4`, etc.) plus a small set of compound keys for sub-section titles. See [[Localization]] for the full list and the resource-bundle layout.
 
-`RenderContext.m_bAnnotateBtIDs` (default `false`) wraps every label with its BT/BG identifier for debugging:
+`AbstractRenderContext.m_bAnnotateBtIDs` (default `false`) appends the BT/BG identifier to every label of a BT or BG for debugging. This happens when the labels are baked into the template, so the localised template is cached separately for the two settings:
 
 ```
 Invoice number  →  Invoice number [BT-1]
@@ -162,13 +162,13 @@ Rechnungsnummer →  Rechnungsnummer [BT-1]
 
 ## Watermarks
 
-All writers honour `RenderContext.setUserWatermark(...)` and the static `PhloxProgramWatermark`. In HTML this is implemented via embedded CSS (`position: fixed`, `@media print`); in PDF via a `ph-pdf-layout` page decorator that draws rotated `PLText` over every page. In plain text the user watermark is the first line and the program watermark the last line. Full design in [[Watermarking]].
+All writers honour `AbstractRenderContext.setUserWatermark(...)` and the static `PhloxProgramWatermark`. In HTML this is implemented via embedded CSS (`position: fixed`, `@media print`); in PDF the user watermark is a `PLTextWatermark` of `ph-pdf-layout` drawn behind the content of every page, and the program watermark is the page footer. In plain text the user watermark is the first line and the program watermark the last line. Full design in [[Watermarking]].
 
 ## What writers do **not** do
 
-- They don't fetch external resources (logos, attachments). The caller passes binary content in `RenderContext` or in BG-24 attachments embedded in the model.
+- They don't fetch external resources (logos, attachments). The caller passes binary content in `AbstractRenderContext` or in BG-24 attachments embedded in the model.
 - They don't recompute totals. They render BT-106 through BT-115 verbatim. Discrepancies between displayed numbers reflect discrepancies in the source.
-- They don't honor `xml:lang` from the source. The output language is dictated by `RenderContext.m_aLocale`, not by the invoice payload.
+- They don't honour `xml:lang` from the source. The output language is dictated by `AbstractRenderContext.m_aLocale`, not by the invoice payload.
 
 ## Testing strategy
 
