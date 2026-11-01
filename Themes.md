@@ -48,7 +48,7 @@ The HTML writer writes all variables into the page as CSS custom properties (`:r
 |-----|-------|
 | `locale` | language tag, like `de` or `de-AT` |
 | `dateStyle` | `short`, `medium`, `long`, `full` |
-| `amountFractionDigits`, `percentFractionDigits` | number of decimals |
+| `amountFractionDigits`, `percentFractionDigits` | minimum number of decimals; a value that has more shows them |
 | `negativeStyle` | how negative numbers are shown (`minus-sign`, `parentheses`) |
 | `annotateBtIDs` | `true` or `false` |
 | `template` | `default`, `classpath:path` or the path of a `.ptpl` file. It is loaded with the coverage mode `WARN`; use `--template-coverage REJECT` or `PhloxTemplate.checkCoverage (...)` to be stricter (see [[Template Language]]) |

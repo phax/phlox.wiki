@@ -203,6 +203,7 @@ A modifier is `name` or `name:arg`. The adapter ships with:
 | `code:<listName>` | `RenderContext.codeLabel(<listName>, val)`, which asks `IPhloxLabelResolver.getCodeLabel(...)`. Without a list name the value stays as it is. |
 | `raw` | Returns the value's `toString()` without Markdown escaping or formatting. Only the sentinel marker is removed. |
 | `codespan` | Returns a complete code span. Backslashes are literal in a code span, so nothing is escaped, and the delimiter is one backtick longer than the longest run in the value. |
+| `label` | `RenderContext.label(val)`: the label of the key, for the name `term` of an additional term. |
 | `upper` / `lower` / `title` | `String.toUpperCase(locale)` / `.toLowerCase(locale)` / a simple title case that upper-cases the first character of each word and lower-cases the others. |
 | `url` | Percent-encodes the value as UTF-8, everything but the unreserved characters of RFC 3986, without Markdown escaping. An identifier gives its value, a date the formatted date, a number its plain form. |
 

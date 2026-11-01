@@ -101,6 +101,7 @@ These live directly on `PhloxInvoice` and correspond to fields the EN 16931 mode
 | BT-9 | Payment due date | Date | 0..1 | `m_aPaymentDueDate` |
 | BT-10 / BT-10-1 | Buyer reference + scheme (0..n and Identifier since 2026) | Identifier | 0..n | `m_aBuyerReferences` |
 | BT-11 | Project reference | Document Reference | 0..1 | `m_sProjectReference` |
+| BT-11-1 | Project name | Text | 0..1 | `m_sProjectName`. CII only; empty if it repeats BT-11 or is the filler `None` |
 | BT-12 | Contract reference | Document Reference | 0..1 | `m_sContractReference` |
 | BT-13 | Purchase order reference | Document Reference | 0..1 | `m_sPurchaseOrderReference`. The UBL filler `None` is not present |
 | BT-14 | Sales order reference | Document Reference | 0..1 | `m_sSalesOrderReference` |
@@ -266,7 +267,7 @@ An invoice can have several payment means, but the model has only one BT-81, the
 | BT | Name | Type | Card. | Field |
 |----|------|------|-------|-------|
 | BT-89 | Mandate reference ID | Identifier | 0..1 | `m_sMandateReferenceID` |
-| BT-90 | Bank assigned creditor ID | Identifier | 0..1 | `m_sBankAssignedCreditorID`. Also without BT-89: see [[Source Readers]] |
+| BT-90 | Bank assigned creditor ID | Identifier | 0..1 | `m_sBankAssignedCreditorID`. Also without BT-89; on a credit transfer invoice not here but an additional term of BG-16: see [[Source Readers]] |
 | BT-91 | Debited account ID | Identifier | 0..1 | `m_sDebitedAccountID` |
 | BT-215 | Debited account payment service provider identifier (*2026*) | Identifier | 0..1 | `m_sDebitedAccountProviderID` |
 | BT-216 | Debited account name (*2026*) | Text | 0..1 | `m_sDebitedAccountName` |
@@ -324,6 +325,7 @@ Renamed "Document level charges and taxes" in EN 16931:2026; BT-99…BT-104 beca
 | BT | Name | Type | Card. | Field |
 |----|------|------|-------|-------|
 | BT-179 | Charge amount collected on behalf of a third party | Amount | 1..1 | `m_aAmount` |
+| BT-179-1 | Line identifier | Identifier | 1..1 | `m_sLineID`. UBL only |
 | BT-180 | Charges specification | Text | 1..1 | `m_sSpecification` |
 
 Held in `PhloxDocumentTotals.thirdPartyCharges ()`.
@@ -348,6 +350,7 @@ Held in `PhloxDocumentTotals.thirdPartyCharges ()`.
 | BT | Name | Type | Card. | Field |
 |----|------|------|-------|-------|
 | BT-122 | Document reference | Document Reference | 1..1 | `m_sReference` |
+| BT-122-1 | Supporting document reference code | Code | 0..1 | `m_sDocumentTypeCode`. Only a code other than the fixed `916`, and the free text `cbc:DocumentType` |
 | BT-123 | Document description | Text | 0..1 | `m_sDescription` |
 | BT-124 | External document location | Identifier | 0..1 | `m_sExternalLocation` |
 | BT-125 | Attached document (binary) | Binary Object | 0..1 | `m_aAttachment` |
@@ -451,6 +454,16 @@ Fields BT-141 through BT-145 — analogous to BG-21 minus the VAT category field
 | BT-161 | Attribute value | Text | 1..1 | `m_sValue` |
 | BT-211 | Attribute code (*2026*) | Code | 0..1 | `m_sCode` |
 | BT-212 | Attribute value unit of measure code (*2026*) | Code | 0..1 | `m_sValueUnit` |
+
+## Additional terms — `PhloxAdditionalTerm`
+
+The EN 16931 cardinality of a term is 0..1, but the syntax may repeat the element, and the hard constraint of phlox is that all data of the XML appears in the output. The first occurrence goes into the field of the model, and every other value into the list `additionalTerms ()` of `PhloxInvoice`, `PhloxSeller`, `PhloxBuyer`, `PhloxPaymentInstructions` and `PhloxInvoiceLine`. The same list takes a date that cannot be read (as text) and a value of the syntax that has no term at all.
+
+| Member | Meaning |
+|---|---|
+| `getTerm ()` | The key of the label, usually the BT such as `BT-12`, or `additional.taxregistration`, `additional.pricecharge`, `additional.linedocument` |
+| `getValue ()` | `String`, `LocalDate`, `PhloxIdentifier`, `PhloxPostalAddress`, or a `BigDecimal` for an amount in the invoice currency |
+| `getCodeList ()` | The list that names a code, or `null` |
 
 ## Reusable value-object types
 

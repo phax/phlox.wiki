@@ -64,9 +64,9 @@ Internally:
 
 **The filler `None`.** Where a UBL element is mandatory but the business term is absent, the binding prescribes the value `None` (`EN16931CodeLists.MISSING_VALUE_PLACEHOLDER`). The readers treat it as not present for BT-13, BT-132, BT-190, BT-192, BT-199 and BT-201. The filler `NA` of Peppol documents, which the binding does not know, is treated the same way.
 
-**BT-90.** The bank assigned creditor identifier is a `PartyIdentification` of the seller or the payee with `@schemeID` = `SEPA`. It is never a BT-29 or BT-60. It ends up in BG-19 if there is a mandate or if any payment means is a direct debit (code 49 or 59), also without BT-89; otherwise it is not shown. CII uses the same rule.
+**BT-90.** The bank assigned creditor identifier is a `PartyIdentification` of the seller or the payee with `@schemeID` = `SEPA`. It is never a BT-29 or BT-60. It ends up in BG-19 if there is a mandate or if any payment means is a direct debit (code 49 or 59). On a credit transfer invoice it is no direct debit, so it is an additional term of BG-16: the output shows a plain line with the label of BT-90 and no direct debit block. Without any payment means it still creates BG-16. Any further SEPA identifier is an additional term as well.
 
-**BT-128.** The first line `DocumentReference` with `DocumentTypeCode` = `130`; a reference with another code is not the object identifier.
+**BT-128.** The line `DocumentReference` with `DocumentTypeCode` = `130`, the first one in the model and further ones as additional terms. A reference with another code is not the object identifier, and is shown as an additional term with the label `additional.linedocument` and its code.
 
 **Auto-detection.** `UblInvoiceReader.autoDetect()` parses the document once and asks `EEN16931Edition.detect (Node)` (from [`en16931-basics`](https://github.com/phax/en16931-basics)) for the edition behind BT-24. The XML namespaces cannot be used for this, because UBL 2.1 and 2.5 share them. When BT-24 is missing or is not an EN 16931 identifier, the reader returns `null` and adds an error that names BT-24 and the explicit factories; use `fromUbl21()` / `fromUbl25()` for such documents. The explicit factories never inspect BT-24.
 
@@ -99,12 +99,13 @@ Internally:
 - **Discriminators.** Multiple BTs share the same parent element and are told apart by `TypeCode` (BT-17/18/BG-24), `ChargeIndicator` (BG-20/BG-21), `schemeID` (BT-31 VAT vs BT-32 tax-reg via `"VA"`/`"FC"`), or `@currencyID` (BT-110 vs BT-111). The readers filter by these on the way in.
 - **Date formats.** CII dates are `udt:DateTimeString` with `@format` `102` (`yyyyMMdd`); since 2026 BT-166 uses `208` (date and time with offset). All dates are normalised to `LocalDate`, BT-166 to `OffsetTime`. Both releases read the formats of `EEN16931DateFormatCode`, `102` if `@format` is missing. A date that cannot be read stays empty and adds a warning.
 - **BT-8.** The binding uses UNTDID 2475 (5, 29, 72), UBL uses UNTDID 2005 (3, 35, 432). The readers map it with `EN16931CodeLists.mapDueDateTypeCodeCIIToUBL`, so the model holds the same code for both syntaxes.
-- **BG-18 and BG-19.** The card is taken from the first payment means that has one, as in UBL. BT-91 and BT-90 do not need a BT-89: BG-19 exists if there is a mandate or a payer account, and BT-90 joins it then or if any payment means is a direct debit (code 49 or 59). BT-91 is `IBANID` if present, `ProprietaryID` otherwise, in both releases.
+- **BG-18 and BG-19.** The first card is BG-18, as in UBL, and a further one is an additional term. BT-91 and BT-90 do not need a BT-89: BG-19 exists if there is a mandate or a payer account, and BT-90 joins it then or if any payment means is a direct debit (code 49 or 59). Otherwise BT-90 is an additional term of BG-16, a plain line in the output.
 - **BT-83.** It sits on the settlement, so it is kept without any payment means.
-- **BG-24.** Every `AdditionalReferencedDocument` that is neither `50` (BT-17) nor `130` (BT-18) is a supporting document, as in UBL. The binding only knows `916`; phlox validates nothing, so another code does not make the document vanish.
+- **BG-24.** Every `AdditionalReferencedDocument` that is neither `50` (BT-17) nor `130` (BT-18) is a supporting document, as in UBL. The binding only knows `916` (BT-122-1). Another code is kept in `PhloxSupportingDocument.getDocumentTypeCode ()` and shown, so the document does not vanish and the code is not lost.
 - **BT-184.** Only set if it differs from BT-5, as in UBL.
-- **D25A changes.** `BuyerReferenceID` instead of `BuyerReference`, `GlobalID` only for the party identifiers BT-29/46/60/71, `Value` or `ValueMeasure` for item attributes.
-- **Contacts and identifiers.** `PersonName` or `DepartmentName` for BT-41 and BT-56, in both releases. For BT-60 and BT-71 `GlobalID` wins over `ID`, because only `GlobalID` has a scheme identifier.
+- **D25A changes.** `BuyerReferenceID` instead of `BuyerReference`, `GlobalID` for the party identifiers BT-29/46/60/71, `Value` or `ValueMeasure` for item attributes. A document of the 2017 binding keeps its `ram:ID` and `ram:BuyerReference` in addition. BT-11-1 (`ram:SpecifiedProcuringProject/ram:Name`) is kept in both releases unless it repeats BT-11 or is the filler `None`.
+- **Contacts and identifiers.** `PersonName` and `DepartmentName` for BT-41 and BT-56, separated by a comma, in both releases. For BT-60 and BT-71 `GlobalID` comes before `ID`, because only `GlobalID` has a scheme identifier.
+- **Dates.** A date that cannot be read, a format that is not supported (such as `610`) and the time of a date with format `208` are not lost: the text of the source is an additional term with the label of the date. Only BT-2 of format `208` has BT-166 for it.
 - **Sign of amounts.** CII credit notes carry positive amounts; the EN 16931 model also treats them as positive. No sign manipulation in the readers.
 
 ## Editions and the model
@@ -116,9 +117,14 @@ All four readers share these rules:
 - Every text is trimmed; a value that is empty after that is absent.
 - No empty rows: a note, identifier, preceding invoice reference, supporting document, credit transfer, item attribute or item classification without a value is not added.
 - One `PhloxPaymentTerms` per payment terms element of the source.
-- If a term is 0..1 and the source repeats it, the first one counts: BT-32, BT-128, BT-147 and BT-148. The readers only differ where the bindings differ: BT-32 is `TaxScheme/ID` not `VAT` in UBL (2026: `LOC`, others are accepted), `@schemeID` = `FC` in D16B, and in D25A any scheme other than `VA`, because BT-32-1 allows ISO/IEC 6523 schemes.
+- If a term is 0..1 and the source repeats it, the first occurrence goes into the model and every other one becomes an additional term (`PhloxReaderHelper.setAndAddRepeated`), see below. The readers only differ where the bindings differ: BT-32 is `TaxScheme/ID` not `VAT` in UBL (2026: `LOC`, others are accepted and kept as the scheme), any `@schemeID` other than `VA` in CII.
+- A reader must not drop a value. See the hard constraint in `CLAUDE.md` and the test `PdfAllDataShownTest` of `phlox-pdf`. Elements of the syntax without a term of EN 16931 on the same party are additional terms as well, such as the tax registration of the buyer or the trading name of the payee.
 
-**Documents of the 2017 binding with a forced edition.** The readers of the 2026 edition first read the element of their binding, and only if that gives nothing the one of the 2017 binding: `cbc:Note` for BG-1, `cbc:BuyerReference` and `ram:BuyerReference` for BT-10, `cac:PaymentMeans/cbc:PaymentDueDate` for BT-9 of a credit note, `ram:ID` for the party identifiers. So `--en-version 2026` on such a document loses none of them. If a document has both elements, only the one of the binding counts.
+**Documents of the 2017 binding with a forced edition.** The readers of the 2026 edition read the element of their binding first and then the one of the 2017 binding as well, so that nothing is lost: `cbc:Note` for BG-1, `cbc:BuyerReference` and `ram:BuyerReference` for BT-10, `cac:PaymentMeans/cbc:PaymentDueDate` for BT-9 of a credit note, `ram:ID` for the party identifiers. So `--en-version 2026` on such a document loses none of them. If a document has both elements, only the one of the binding counts.
+
+**Additional terms.** The model has one field for a term of cardinality 0..1, but the XSD of a syntax often allows the element several times. Every value that has no field is a `PhloxAdditionalTerm`: the key of a label, usually the BT, and the value. A value is a `String`, a `LocalDate`, a `PhloxIdentifier`, a `PhloxPostalAddress`, or a `BigDecimal` for an amount in BT-5. `PhloxInvoice`, `PhloxSeller`, `PhloxBuyer`, `PhloxPaymentInstructions` and `PhloxInvoiceLine` have the list `additionalTerms ()`, and the default template shows it where the term belongs. Examples: the second `cac:ContractDocumentReference`, the second `cac:InvoicePeriod`, `cac:Delivery` and payment means, a second price allowance (BT-147, BT-148) and a price charge, a further tax category of an allowance.
+
+The UBL 2.1 and CII D16B readers also take over the terms of the 2026 model where their XSD has the element, for example `cbc:IssueTime`, `cac:TaxExchangeRate`, the line references, BG-35, BG-36, BG-37, BG-39 and BT-184. A VAT subtotal of UBL 2.1 in another currency is therefore a VAT breakdown with BT-184, and no longer ignored.
 
 ## What readers **do** validate
 
@@ -133,6 +139,8 @@ All four readers share these rules:
 - They don't enrich with code-list values. The reader stores `"S"` for "Standard rate" verbatim; if the writer wants to print "Standardsatz" it looks that up itself (see [[Localization]]).
 
 ## Testing strategy
+
+`PdfAllDataShownTest` in `phlox-pdf` covers the readers, the model and the default template together: every value of every example file must be in the text of its PDF, and each XPath is changed once to prove that it reaches the PDF. The list `ALLOWED` of that test holds the few exceptions with a reason.
 
 Each reader has a parallel JUnit test class that:
 

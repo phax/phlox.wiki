@@ -54,7 +54,7 @@ The intermediate model is the heart of the design: every reader populates the sa
 | Source validation | XSD only (Schematron is out of scope — use `phive-rules-en16931`) |
 | Output format | HTML5, PDF (also PDF/A-2/3, PDF/UA-1 and ZUGFeRD / Factur-X, see [[PDF/A and ZUGFeRD|PDF-A]]), plain text |
 | Languages | Dutch (`nl`), English (`en`), French (`fr`), German (`de`), Spanish (`es`) |
-| EN 16931 coverage | All BGs (BG-1..BG-39) and BTs (BT-1..BT-220) of EN 16931:2017 and EN 16931:2026 |
+| EN 16931 coverage | All BGs (BG-1..BG-39) and BTs (BT-1..BT-220) of EN 16931:2017 and EN 16931:2026. All data of the XML appears in the output of the default template, every occurrence of a repeated element, and `PdfAllDataShownTest` enforces it on all test invoices; the exceptions are listed there |
 | Watermarking | User watermark + program/edition watermark (HTML, PDF and plain text) — see [[Watermarking]] |
 | QR codes | Any text from a template, and the EPC QR code (SEPA credit transfer) in the default template — see [[Template Language]] |
 | Customisation | Optional `.ptpl` templates (JMustache + CommonMark) — see [[Template Language]]; for HTML, PDF and plain text, also from the CLI with `--template` |

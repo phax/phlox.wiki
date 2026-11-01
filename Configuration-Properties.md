@@ -93,8 +93,8 @@ Optional fine-tuning of locale-driven formatting. Held by `AbstractRenderContext
 | Setter | Type | Default | Effect |
 |--------|------|---------|--------|
 | `setDateStyle(FormatStyle)` | `FormatStyle` | `FormatStyle.LONG` | Date format of the `date` modifier without argument (e.g. `MEDIUM` = `Mar 14, 2025` / `14.03.2025`). |
-| `setAmountFractionDigits(Integer)` | `Integer` | `null` (use currency default) | Force a fixed number of decimal places for amounts. |
-| `setPercentFractionDigits(int)` | `int` | `2` | Decimal places for VAT rates and discount percentages. |
+| `setAmountFractionDigits(Integer)` | `Integer` | `null` (use currency default) | Minimum number of decimal places (an amount that has more shows them, nothing is rounded) for amounts. |
+| `setPercentFractionDigits(int)` | `int` | `2` | Minimum decimal places for VAT rates and discount percentages; a value that has more shows them. |
 | `setNegativeStyle(ENegativeStyle)` | `ENegativeStyle` | `MINUS_SIGN` | `MINUS_SIGN` (`-1.234,56`) or `PARENTHESES` (`(1.234,56)`). |
 
 ## Reusing a configuration across formats
@@ -165,8 +165,8 @@ The open-source build ships with a small low-opacity attribution in the corner; 
 | `--line-width <characters>` | the theme, else `80` | `TEXT` only: width at which paragraphs are wrapped; `0` means no wrapping. |
 | `--annotate-bt-ids` | off, or the theme | Show the Business Term number after each label, like `Invoice number [BT-1]`. |
 | `--date-style <style>` | the theme, else `LONG` | Style of formatted dates: `SHORT`, `MEDIUM`, `LONG` or `FULL`. |
-| `--amount-fraction-digits <n>` | the theme, else the digits of the currency | Fraction digits of amounts; must not be negative. |
-| `--percent-fraction-digits <n>` | the theme, else `2` | Fraction digits of percentages; must not be negative. |
+| `--amount-fraction-digits <n>` | the theme, else the digits of the currency | Minimum fraction digits of amounts; must not be negative. |
+| `--percent-fraction-digits <n>` | the theme, else `2` | Minimum fraction digits of percentages; must not be negative. |
 | `--negative-style <style>` | the theme, else `MINUS_SIGN` | Negative amounts: `MINUS_SIGN` or `PARENTHESES`. |
 | `--creation-date-time <value>` | the theme, else the current time | `PDF` only: creation date and time in the metadata, ISO 8601 with offset like `2026-11-01T10:15:30+01:00`. A fixed value makes the output reproducible. |
 | `--pdfa`, `--pdfua`, `--embed-source`, `--embed-attachments`, `--zugferd`, `--zugferd-profile` | off | PDF only, see [[PDF/A and ZUGFeRD|PDF-A]]. |

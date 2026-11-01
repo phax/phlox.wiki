@@ -157,11 +157,12 @@ A trailing `| modifier` selects an explicit formatter, the pipe convention of mo
 |---|---|---|
 | `date` | Date style of the format options (`dateStyle` of the theme, `--date-style`; default long) | `{{BT-2 \| date}}` |
 | `date:short` / `date:medium` / `date:long` / `date:full` | Explicit style, whatever the format options say (any other argument means medium) | `{{BT-9 \| date:long}}` |
-| `amount` | Amount with invoice currency (BT-5) | `{{BT-115 \| amount}}` |
+| `amount` | Amount with invoice currency (BT-5). Never rounded: more fraction digits than the currency has are shown if the value has them | `{{BT-115 \| amount}}` |
 | `amount:BT-6` | Amount in a different currency BT (only `BT-5` and `BT-6` are known) | `{{BT-111 \| amount:BT-6}}` |
-| `percent` | Percentage, with the number of decimals of the format options (default 2) | `{{BT-119 \| percent}}` |
+| `percent` | Percentage, with the number of decimals of the format options (default 2), and more if the value has them | `{{BT-119 \| percent}}` |
 | `code:listName` | Name of the code in the list `allowancereason`, `chargereason`, `country`, `currency`, `doctype`, `eas`, `icd`, `itemtype`, `notesubject`, `paymentmeans`, `referencequalifier`, `unit`, `vatcategory`, `vatexemption` or `vatpointdate` (BT-8, the UNTDID 2005 codes and the ones of the CII binding); a code that is not found stays as it is | `{{BT-3 \| code:doctype}}` |
 | `codespan` | A complete code span (monospaced, nothing inside it is Markdown) with a delimiter that fits the value, so no backticks around it. Line breaks become spaces. Not for a table cell: a `\|` in the value would end the cell | `{{BT-84 \| codespan}}` |
+| `label` | The label of the key that the value is, for the name `term` of an additional term | `{{term \| label}}` |
 | `raw` | Skip formatting and Markdown escaping; print the underlying value. **Read the warning below** | `{{BT-2 \| raw}}` |
 | `upper` / `lower` / `title` | Letter case | `{{BG-4.BT-27 \| upper}}` |
 | `url` | Percent-encode as UTF-8, for use in a URL, in particular a [QR code](Template-Language#qr-codes) | `{{BT-1 \| url}}` |
@@ -191,7 +192,8 @@ Some names are no EN 16931 terms:
 | `logo`, `is_invoice`, `is_credit_note`, `references_present`, `line_allowances_present`, `line_charges_present`, `line_extras_present` | Booleans for `{{?…}}`, see [Template Processing](Template-Processing#synthesised-boolean-keys) |
 | `epc_payload` | The text of the [EPC QR code](Template-Language#epc-qr-code) |
 | `address` of BG-5, BG-8, BG-12, BG-15 and BG-38 | All parts of the address except for the country, on several lines: `{{BG-4.BG-5.address}}` |
-| `BT-149-if-not-one` of BG-29 | BT-149, empty if it is 1 |
+| `BT-149-if-not-one` of BG-29 | BT-149, empty if it is 1. The default template no longer uses it, because it shows all data |
+| `additional_terms` of the invoice, BG-4, BG-7, BG-16 and BG-25 | The values that the model has no place for, each with `term` and `value`: `{{#additional_terms}}{{term \| label}}: {{value}}{{/additional_terms}}`. A custom template that leaves them out loses data. `value` is formatted by its kind: an amount with the currency, a date, a code by its name |
 | `filename`, `mimeCode` of BT-125 | `{{BT-125.filename}}` |
 | `value`, `schemeID` of an identifier | `{{BT-18.value}}`, the parts of `{{BT-18}}` |
 
