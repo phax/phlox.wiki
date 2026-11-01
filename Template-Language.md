@@ -155,8 +155,8 @@ A trailing `| modifier` selects an explicit formatter, the pipe convention of mo
 
 | Modifier | Effect | Example |
 |---|---|---|
-| `date` | Medium date style, whatever the format options say | `{{BT-2 \| date}}` |
-| `date:short` / `date:medium` / `date:long` / `date:full` | Explicit style (any other argument means medium) | `{{BT-9 \| date:long}}` |
+| `date` | Date style of the format options (`dateStyle` of the theme, `--date-style`; default long) | `{{BT-2 \| date}}` |
+| `date:short` / `date:medium` / `date:long` / `date:full` | Explicit style, whatever the format options say (any other argument means medium) | `{{BT-9 \| date:long}}` |
 | `amount` | Amount with invoice currency (BT-5) | `{{BT-115 \| amount}}` |
 | `amount:BT-6` | Amount in a different currency BT (only `BT-5` and `BT-6` are known) | `{{BT-111 \| amount:BT-6}}` |
 | `percent` | Percentage, with the number of decimals of the format options (default 2) | `{{BT-119 \| percent}}` |
@@ -251,7 +251,7 @@ CommonMark ATX headings (`#`, `##`, `###`) are the section primitive. The render
 - HTML: `<h1>` / `<h2>` / `<h3>` with the configured CSS class prefix.
 - PDF: `PLRichText`, bold 18 pt for level 1, `PdfRenderContext.getHeaderFont()` in capitals for level 2, and the bold body font below that (1 pt larger for level 3).
 
-There is no separate "section" directive; a heading marks a section. For an explicit page break in the PDF output, use the placeholder `{{pagebreak}}`. CommonMark `---` (thematic break) renders as `<hr>` in HTML and as a thin horizontal rule in PDF — it is **not** a page break.
+There is no separate "section" directive; a heading marks a section. For an explicit page break in the PDF output, use the placeholder `{{pagebreak}}`, at the top level or directly in a group at the top level, which is then split in two groups of the same style. In a row, a nested group, a list or a block quote the PDF cannot break the page, so it is ignored with a warning. CommonMark `---` (thematic break) renders as `<hr>` in HTML and as a thin horizontal rule in PDF — it is **not** a page break.
 
 ## Tables
 
@@ -285,6 +285,8 @@ Some block-level customizations have no CommonMark equivalent — most obviously
 {{class:totals-due}}
 | **{{label:BT-115}}** | **{{BG-22.BT-115 | amount}}** |
 ```
+
+The class needs a CSS rule for HTML and a block style for PDF, as in `{{class:name}}`; neither of them ships a `totals-due`.
 
 No syntax is added for inline colour: if a template truly needs it, the caller can either use a class on the surrounding block, or attach a `HtmlRenderContext.setCustomStylesheet(...)` for the HTML side (the PDF side won't see it).
 
@@ -329,7 +331,7 @@ CommonMark only stacks blocks. To put blocks side by side or to box them, the te
 - Groups and rows can be nested up to 16 levels (`PhloxTemplatePostParser.MAX_GROUP_DEPTH`). A deeper template is a `PhloxTemplateException`.
 - The name works like `{{class:name}}`, and like there several names separated by a space are several classes: it is the CSS class in HTML (a row also gets the class `phlox-row`) and the key of the block style in PDF (`PdfRenderContext.putBlockStyle (name, style)`). `PdfBlockStyle` has a builder (`PdfBlockStyle.builder ()`, `style.toBuilder ()`) for the fill, text colour, padding, lines, font size, bold text, the width in percent of a cell and keeping a group on one page.
 - A group without a matching `{{end}}`, an `{{end}}` without a group and mismatched section tags are logged as warnings. A section that is never closed is logged too, and then fails as a `PhloxTemplateException` when JMustache compiles the template.
-- In PDF a row is never split over two pages; it moves to the next page as a whole.
+- In PDF a row is not split over two pages; it moves to the next page as a whole. Only a row that is higher than a page is split.
 
 ### Sentinels and invoice data
 
@@ -503,7 +505,7 @@ How each CommonMark / GFM / Mustache construct lands in the three output formats
 | `*italic*` | `<em>` | italic run inside `PLRichText` | the text, without markers |
 | `~~strike~~` (GFM) | `<s>` | strikethrough run inside `PLRichText` | the text, without markers |
 | `` `code` `` | `<code>` | Courier (standard 14 font) run inside `PLRichText`; with a custom font family the regular text font | the text, without markers |
-| `[text](uri)` | `<a href="uri">text</a>` for `http`, `https`, `mailto` and relative targets; other targets stay plain text | link inside `PLRichText` for `http`, `https`, `mailto`, `tel`, `ftp`, `ftps`; other targets (e.g. `attachment:…`) stay plain text | `text (uri)` for `http`, `https`, `mailto` and relative targets (just `text` when it already shows the target); other targets stay plain text |
+| `[text](uri)` | `<a href="uri">text</a>` for `http`, `https`, `mailto` and relative targets (`PhloxLinkHelper`); other targets stay plain text | link inside `PLRichText` for `http`, `https`, `mailto`, `tel`, `ftp`, `ftps`; other targets (e.g. `attachment:…`) stay plain text | `text (uri)` for `http`, `https`, `mailto` and relative targets (just `text` when it already shows the target); other targets stay plain text |
 | `<https://…>` (autolink) | `<a href="…">…</a>` | link, as above | the URL |
 | `- item` (unordered list) | `<ul><li>…</li></ul>` | `PLBulletPointList` with filled dots | `- item`, following lines indented |
 | `1. item` (ordered list) | `<ol><li>…</li></ol>` | `PLBulletPointList`, numbered from the list's start number | `1. item`, numbered from the list's start number |

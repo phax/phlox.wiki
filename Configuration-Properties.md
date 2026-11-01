@@ -44,11 +44,11 @@ Inherits all `AbstractRenderContext` knobs and adds:
 | Setter | Type | Default | Effect |
 |--------|------|---------|--------|
 | `setCssClassPrefix(String)` | `String` | `"phlox-"` | Prefix applied to every CSS class emitted by `HtmlInvoiceWriter`. |
-| `setEmbeddedStylesheet(boolean)` | `boolean` | `true` | Embed CSS in a `<style>` block; when false, only class names are emitted (caller supplies external CSS). |
-| `setFontFamily(HtmlFontFamily)` | `HtmlFontFamily` (regular, bold, italic and bold italic font file) | `null` (the font stack of the default stylesheet) | Fonts that are embedded as `@font-face` rules with `data:` URIs and used for the body. Only used with `EmbeddedStylesheet`, see [[Styling]]. |
-| `setCustomStylesheet(String)` | `String` | `null` | Additional CSS text appended after the default stylesheet (when `EmbeddedStylesheet` is on). |
-| `setEmitDoctype(boolean)` | `boolean` | `true` | When false, returns just the `<html>...</html>` subtree without `<!DOCTYPE html>` — useful for embedding. |
-| `putCssVariable(String, String)` | name including `--`, value | none | A CSS custom property written into the page after the default stylesheet, e.g. `--phlox-accent`. The name must match `--[A-Za-z0-9_-]+`, the value must not contain `;`, `{`, `}` or `<`; otherwise an `IllegalArgumentException` is thrown. Only used with `EmbeddedStylesheet`. |
+| `setEmbeddedStylesheet(boolean)` | `boolean` | `true` | Embed the default stylesheet in the `<style>` block; when false it is left out and the caller supplies it externally. The custom stylesheet, the CSS variables and the fonts are still written. |
+| `setFontFamily(HtmlFontFamily)` | `HtmlFontFamily` (regular, bold, italic and bold italic font file) | `null` (the font stack of the default stylesheet) | Fonts that are embedded as `@font-face` rules with `data:` URIs and used for the body, independent of `EmbeddedStylesheet`, see [[Styling]]. |
+| `setCustomStylesheet(String)` | `String` | `null` | Additional CSS text appended after the default stylesheet, independent of `EmbeddedStylesheet`. |
+| `setEmitDoctype(boolean)` | `boolean` | `true` | When false, `writeAsString` and `writeTo` write just the `<html>...</html>` subtree without `<!DOCTYPE html>` — useful for embedding. |
+| `putCssVariable(String, String)` | name including `--`, value | none | A CSS custom property written into the page after the default stylesheet, e.g. `--phlox-accent`. The name must match `--[A-Za-z0-9_-]+`, the value must not contain `;`, `{`, `}` or `<`; otherwise an `IllegalArgumentException` is thrown. Written independent of `EmbeddedStylesheet`. |
 
 `applyTheme (PhloxTheme)` applies the `common` part, the variables (as CSS custom properties) and the `html` part of a theme, see [[Themes]].
 
@@ -65,11 +65,11 @@ Inherits all `AbstractRenderContext` knobs and adds:
 | `setHeaderFont(FontSpec)` | `FontSpec` | Helvetica-Bold 8pt in the muted colour of the palette | Default font for section headings. |
 | `setTableHeaderFont(FontSpec)` | `FontSpec` | Helvetica-Bold 7.5pt in the muted colour of the palette | Font for table column headers (line table, VAT breakdown). |
 | `setPalette(PdfPalette)` | `PdfPalette` (ink, muted, faint, rule, wash, accent, accent wash) | `PdfPalette.DEFAULT` | The colours of the default layout. Registers the block styles of the default template again and resets the header font and the table header font, so call it before these are changed. |
-| `putBlockStyle(String, PdfBlockStyle)` | `PdfBlockStyle` (fill and text colour, padding, top and bottom border, font size, bold, width percent, keep together; from `PdfBlockStyle.builder ()`) | The styles of the default template (`kind`, `label`, `muted`, `party-name`, `rule`, `head-logo`, `totals-col`, `totals`, `due`, `pay`, `foot`) and `totals-due` for templates of an earlier version | Look of the template blocks and table rows marked with `{{class:name}}` or `{{group:name}}`. A class without a style is logged at DEBUG and rendered unstyled. |
+| `putBlockStyle(String, PdfBlockStyle)` | `PdfBlockStyle` (fill and text colour, padding, top and bottom border, font size, bold, width percent, keep together; from `PdfBlockStyle.builder ()`) | The styles of the default template (`kind`, `label`, `muted`, `party-name`, `rule`, `head-logo`, `totals-col`, `totals`, `due`, `pay`, `foot`) | Look of the template blocks and table rows marked with `{{class:name}}`, `{{group:name}}` or `{{row:name}}`. A class without a style is logged at DEBUG and rendered unstyled. |
 | `setPdfALevel(EPdfALevel)` | `com.helger.pdflayout.pdfa.EPdfALevel` | `null` (no PDF/A) | PDF/A level of the output: `PDF_A_2B`, `PDF_A_2U`, `PDF_A_3A` (tagged PDF), `PDF_A_3B` or `PDF_A_3U`. Requires a font family other than `PdfFontFamily.STANDARD`. See [[PDF/A and ZUGFeRD|PDF-A]]. |
 | `setDocumentCreationDateTime(ZonedDateTime)` | `java.time.ZonedDateTime` | `null` (the current time) | Creation date of the PDF metadata. A fixed value makes the output reproducible. |
 | `setPdfUA(boolean)` | `boolean` | `false` | Create a PDF/UA-1 (accessible, tagged PDF with the PDF/UA identification). Can be combined with any PDF/A level. Requires a font family other than `PdfFontFamily.STANDARD`. |
-| `setEmbedAttachments(boolean)` | `boolean` | `false` | Embed the attached documents (BT-125 of BG-24) with the relationship `Supplement`. A missing or duplicate file name is replaced by a unique one. Requires PDF/A-3. |
+| `setEmbedAttachments(boolean)` | `boolean` | `false` | Embed the attached documents (BT-125 of BG-24) with the relationship `Supplement`. The file name is reduced to a safe base name, a missing or duplicate one is replaced by a unique one, and a MIME type with an invalid syntax becomes `application/octet-stream`. Requires PDF/A-3. |
 | `setEmbeddedSource(PdfEmbeddedSource)` | `PdfEmbeddedSource` | `null` (nothing embedded) | Source XML embedded into the PDF: `PdfEmbeddedSource.ofSource (bytes, fileName)` (relationship `Source`) or `PdfEmbeddedSource.ofFacturX (bytes)` (ZUGFeRD / Factur-X). Requires PDF/A-3. |
 
 These setters expose `ph-pdf-layout` types directly — fine because `PdfRenderContext` lives in `phlox-pdf`, which already depends on that library.
@@ -84,7 +84,7 @@ Inherits all `AbstractRenderContext` knobs and adds:
 |--------|------|---------|--------|
 | `setLineWidth(int)` | `int` (&ge; 0) | `80` | Width in characters at which paragraphs are wrapped; `0` means no wrapping. Tables are never wrapped. |
 
-`applyTheme (PhloxTheme)` applies only the `common` part of a theme.
+`applyTheme (PhloxTheme)` applies the `common` part of a theme and `text.lineWidth`.
 
 ## `PhloxFormatOptions`
 
@@ -92,7 +92,7 @@ Optional fine-tuning of locale-driven formatting. Held by `AbstractRenderContext
 
 | Setter | Type | Default | Effect |
 |--------|------|---------|--------|
-| `setDateStyle(FormatStyle)` | `FormatStyle` | `FormatStyle.MEDIUM` | Date format (e.g. `MEDIUM` = `Mar 14, 2025` / `14.03.2025`). |
+| `setDateStyle(FormatStyle)` | `FormatStyle` | `FormatStyle.LONG` | Date format of the `date` modifier without argument (e.g. `MEDIUM` = `Mar 14, 2025` / `14.03.2025`). |
 | `setAmountFractionDigits(Integer)` | `Integer` | `null` (use currency default) | Force a fixed number of decimal places for amounts. |
 | `setPercentFractionDigits(int)` | `int` | `2` | Decimal places for VAT rates and discount percentages. |
 | `setNegativeStyle(ENegativeStyle)` | `ENegativeStyle` | `MINUS_SIGN` | `MINUS_SIGN` (`-1.234,56`) or `PARENTHESES` (`(1.234,56)`). |
@@ -149,27 +149,36 @@ The open-source build ships with a small low-opacity attribution in the corner; 
 | `-i`, `--in <file>` | stdin | Input invoice XML. |
 | `-o`, `--out <file>` | stdout | Output file. Required for `PDF`. |
 | `-f`, `--format <format>` | `HTML` | `HTML`, `PDF` or `TEXT`. |
-| `-s`, `--syntax <syntax>` | `AUTO` | Source syntax: `AUTO` (sniffs the root element), `UBL` or `CII`. |
+| `-s`, `--syntax <syntax>` | `AUTO` | Source syntax: `AUTO` (parses the document and looks at the root element, so a note that mentions `rsm:CrossIndustryInvoice` has no influence), `UBL` or `CII`. |
 | `--en-version <version>` | `auto` | EN 16931 edition of the input: `auto` (reads BT-24), `2017` or `2026`. |
-| `-l`, `--lang <code>` | the language of the theme, else `en` | Output language, e.g. `en`, `de`, `es`, `fr`, `nl`. |
+| `-l`, `--lang <code>` | the language of the theme, else `en` | Output language: `en`, `de`, `es`, `fr` or `nl`, optionally with a country like `de-AT`. Any other language is an error (exit code 2). |
 | `-t`, `--template <template>` | `default` | `default`, `classpath:<path>` or the path of a `.ptpl` file. |
 | `--template-coverage <mode>` | `WARN` | What to do with a template that does not show all BTs: `WARN` or `REJECT`. |
 | `--theme <file>` | none | A JSON theme, see [[Themes]]. |
 | `--logo <file>` | none | Logo image (PNG, JPEG or GIF). |
-| `--font <file>` | none | Regular font file (TTF or OTF; WOFF and WOFF2 for HTML only) for HTML and PDF. Needed for PDF/A and for characters outside Western European languages. |
+| `--font <file>` | none | Regular font file (TTF or OTF; WOFF and WOFF2 for HTML only) for HTML and PDF. Needed for PDF/A and for characters outside Western European languages. The font options are an error with `TEXT` (exit code 2). |
 | `--font-bold <file>`, `--font-italic <file>` | the regular font | Bold and italic font files. Require `--font`. |
 | `--font-bold-italic <file>` | the bold font | Bold italic font file. Requires `--font`. |
-| `--watermark <text>` | none | User watermark text, see [[Watermarking]]. |
-| `--watermark-opacity <value>` | `0.10` | Opacity from 0.0 to 1.0. |
-| `--watermark-rotation <degrees>` | `-45` | Rotation in degrees. |
+| `--watermark <text>` | the theme, else none | User watermark text, see [[Watermarking]]. All other settings of a watermark in the theme stay. |
+| `--watermark-opacity <value>` | the theme, else `0.10` | Opacity from 0.0 to 1.0, for `--watermark` or the watermark of the theme. Without either it is an error (exit code 2). |
+| `--watermark-rotation <degrees>` | the theme, else `-45` | Rotation in degrees, likewise. |
+| `--line-width <characters>` | the theme, else `80` | `TEXT` only: width at which paragraphs are wrapped; `0` means no wrapping. |
+| `--annotate-bt-ids` | off, or the theme | Show the Business Term number after each label, like `Invoice number [BT-1]`. |
+| `--date-style <style>` | the theme, else `LONG` | Style of formatted dates: `SHORT`, `MEDIUM`, `LONG` or `FULL`. |
+| `--amount-fraction-digits <n>` | the theme, else the digits of the currency | Fraction digits of amounts; must not be negative. |
+| `--percent-fraction-digits <n>` | the theme, else `2` | Fraction digits of percentages; must not be negative. |
+| `--negative-style <style>` | the theme, else `MINUS_SIGN` | Negative amounts: `MINUS_SIGN` or `PARENTHESES`. |
+| `--creation-date-time <value>` | the theme, else the current time | `PDF` only: creation date and time in the metadata, ISO 8601 with offset like `2026-11-01T10:15:30+01:00`. A fixed value makes the output reproducible. |
 | `--pdfa`, `--pdfua`, `--embed-source`, `--embed-attachments`, `--zugferd`, `--zugferd-profile` | off | PDF only, see [[PDF/A and ZUGFeRD|PDF-A]]. |
 | `-h`, `--help`, `-V`, `--version` | | Show the help or the version. |
+
+The warnings of the reader go to stderr, and so does each error if the input cannot be parsed. Control characters in them are replaced and the length is capped, because they can contain values of the invoice. A warning does not change the exit code.
 
 | Exit code | Meaning |
 |-----------|---------|
 | `0` | Success. |
 | `1` | The input could not be parsed, or an unexpected error such as a failed write of the output file. |
-| `2` | Invalid usage: an unknown option or value, a missing input, font or logo file, an invalid theme or template, PDF without `--out`, or a failed rendering. |
+| `2` | Invalid usage: an unknown option or value, an unsupported language, an option that does not fit the format, a missing input, font or logo file, an invalid theme or template, PDF without `--out`, or a failed rendering. |
 
 ## What `phlox` does **not** configure
 

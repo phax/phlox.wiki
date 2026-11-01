@@ -24,7 +24,7 @@ Every BT carries a **semantic data type** from EN 16931's fixed vocabulary. The 
 |---|---|---|---|
 | Identifier | `String`, or `PhloxIdentifier{value, schemeID}` when a scheme is associated | as-is | Opaque or scheme-qualified. No localisation. |
 | Document Reference | `String` | as-is | Reference to another document. Mechanically an Identifier; semantically called out by EN 16931 because templates may want link styling. |
-| Date | `java.time.LocalDate` | `\| date:long` (locale-aware) | Renderer uses `DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)` by default. |
+| Date | `java.time.LocalDate` | `\| date` (locale-aware) | Renderer uses `DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)` by default. |
 | Code | `String` (always referencing a code list) | `\| code:<listName>` (locale-aware) | Resolved through the code lists of `en16931-basics` and `ph-codelists`, see [[Localization]]. |
 | Amount | `BigDecimal` (currency from BT-5) | `\| amount` (locale-aware) | Group separators and fraction digits derived from the active currency. |
 | Unit Price Amount | `BigDecimal` (subtype of Amount; may carry more fraction digits) | `\| amount` | Distinguished by EN 16931 so unit prices can show 4 decimals while totals show 2. |
@@ -39,7 +39,7 @@ Where a row spans a value plus its scheme (e.g. `BT-29 / BT-29-1`), the `Type` c
 
 ```
 PhloxInvoice                              (root; corresponds to "the document")
-  ├─ EPhloxDocumentKind eKind             INVOICE | CREDIT_NOTE
+  ├─ EPhloxDocumentKind eKind             INVOICE | CREDIT_NOTE (from BT-3; UBL: root element if BT-3 is missing or unknown)
   ├─ EEN16931Edition eEdition             EN2017 | EN2026 (set by the reader)
   ├─ String sNumber                       BT-1
   ├─ LocalDate aIssueDate                 BT-2
@@ -97,12 +97,12 @@ These live directly on `PhloxInvoice` and correspond to fields the EN 16931 mode
 | BT-167 | VAT accounting currency exchange rate (*2026*) | Number | 0..1 | `m_aVatExchangeRate` |
 | BT-167-1 / BT-167-2 | Exchange rate target / source currency code (*2026*) | Code | 0..1 | `m_sVatExchangeRateTargetCurrency` / `m_sVatExchangeRateSourceCurrency` |
 | BT-7 | VAT point date | Date | 0..1 | `m_aVatPointDate` |
-| BT-8 | VAT point date code | Code | 0..1 | `m_sVatPointDateCode` |
+| BT-8 | VAT point date code | Code | 0..1 | `m_sVatPointDateCode`. Always UNTDID 2005 (3, 35, 432): the CII readers map the UNTDID 2475 code of their binding |
 | BT-9 | Payment due date | Date | 0..1 | `m_aPaymentDueDate` |
 | BT-10 / BT-10-1 | Buyer reference + scheme (0..n and Identifier since 2026) | Identifier | 0..n | `m_aBuyerReferences` |
 | BT-11 | Project reference | Document Reference | 0..1 | `m_sProjectReference` |
 | BT-12 | Contract reference | Document Reference | 0..1 | `m_sContractReference` |
-| BT-13 | Purchase order reference | Document Reference | 0..1 | `m_sPurchaseOrderReference` |
+| BT-13 | Purchase order reference | Document Reference | 0..1 | `m_sPurchaseOrderReference`. The UBL filler `None` is not present |
 | BT-14 | Sales order reference | Document Reference | 0..1 | `m_sSalesOrderReference` |
 | BT-15 | Receiving advice reference | Document Reference | 0..1 | `m_sReceivingAdviceReference` |
 | BT-16 | Despatch advice reference | Document Reference | 0..1 | `m_sDespatchAdviceReference` |
@@ -115,7 +115,7 @@ BT-20 (payment terms text) moved into BG-33 — see below.
 
 ## BG-33 Payment Terms (0..n) — `PhloxPaymentTerms` (*2026*)
 
-Replaces the single BT-20 string of the 2017 model. Readers of EN 16931:2017 documents create one entry that only carries the text.
+Replaces the single BT-20 string of the 2017 model. Readers of EN 16931:2017 documents create one entry per payment terms element of the source, which only carries the text.
 
 | BT / BG | Name | Type | Card. | Field |
 |---------|------|------|-------|-------|
@@ -266,7 +266,7 @@ An invoice can have several payment means, but the model has only one BT-81, the
 | BT | Name | Type | Card. | Field |
 |----|------|------|-------|-------|
 | BT-89 | Mandate reference ID | Identifier | 0..1 | `m_sMandateReferenceID` |
-| BT-90 | Bank assigned creditor ID | Identifier | 0..1 | `m_sBankAssignedCreditorID` |
+| BT-90 | Bank assigned creditor ID | Identifier | 0..1 | `m_sBankAssignedCreditorID`. Also without BT-89: see [[Source Readers]] |
 | BT-91 | Debited account ID | Identifier | 0..1 | `m_sDebitedAccountID` |
 | BT-215 | Debited account payment service provider identifier (*2026*) | Identifier | 0..1 | `m_sDebitedAccountProviderID` |
 | BT-216 | Debited account name (*2026*) | Text | 0..1 | `m_sDebitedAccountName` |
@@ -340,7 +340,7 @@ Held in `PhloxDocumentTotals.thirdPartyCharges ()`.
 | BT-119 | VAT rate | Percentage | 0..1 | `m_aRate` |
 | BT-120 | Exemption reason text | Text | 0..1 | `m_sExemptionReason` |
 | BT-121 | Exemption reason and specification code | Code | 0..1 | `m_sExemptionReasonCode` |
-| BT-184 | VAT breakdown currency (*2026*) | Code | 0..1 | `m_sCurrency` |
+| BT-184 | VAT breakdown currency (*2026*) | Code | 0..1 | `m_sCurrency`. Only set if it differs from BT-5 |
 | BT-210 | VAT breakdown goods/services code (*2026*) | Code | 0..1 | `m_sGoodsServicesCode` |
 
 ## BG-24 Additional Supporting Document (0..n) — `PhloxSupportingDocument`
@@ -364,7 +364,7 @@ Held in `PhloxDocumentTotals.thirdPartyCharges ()`.
 | BT-129 | Invoiced quantity | Quantity | 1..1 | `m_aQuantity` |
 | BT-130 | Quantity unit of measure | Code | 1..1 | `m_sQuantityUnit` |
 | BT-131 | Line net amount | Amount | 1..1 | `m_aNetAmount` |
-| BT-132 | Referenced purchase-order line | Document Reference | 0..1 | `m_sPurchaseOrderLineRef` |
+| BT-132 | Referenced purchase-order line | Document Reference | 0..1 | `m_sPurchaseOrderLineRef`. The UBL filler `None` is not present, as for BT-190, BT-192, BT-199 and BT-201 |
 | BT-133 | Line buyer accounting reference | Text | 0..1 | `m_sAccountingCost` |
 | BT-188 | Line purchase order reference (*2026*) | Document Reference | 0..1 | `m_sPurchaseOrderReference` |
 | BT-200 / BT-201 | Line sales order reference / line reference (*2026*) | Document Reference | 0..1 | `m_sSalesOrderReference` / `m_sSalesOrderLineReference` |

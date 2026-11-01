@@ -20,7 +20,7 @@ Requires **Java 17+**. The code is compiled with `release 17`.
 - **Private methods** use an underscore prefix: `_walkLines()`.
 - **"ID" stays uppercase** in identifiers: `getSellerID()`, not `getSellerId()`.
 - **Space before parentheses** in calls, constructors and control flow: `method ()`, `if (cond)`, `for (...)`.
-- **Logging:** Inline string concatenation, not SLF4J `{}` placeholders. `LOGGER` (not `s_aLogger`) for the logger field.
+- **Logging:** Inline string concatenation, not SLF4J `{}` placeholders. `LOGGER` (not `s_aLogger`) for the logger field. A value of the invoice goes through `PhloxLogHelper.sanitise` before it enters a log message or an `ErrorList` entry.
 - **Licence header:** Apache 2.0, copyright Philip Helger, at the top of every Java file.
 
 See the project root coding rules for the complete list.

@@ -48,9 +48,9 @@ final HCHtml aHtml = new HtmlInvoiceWriter ().writeAsHcHtml (aInvoice, aCtx);
 
 Built on `ph-oton-html`:
 
-- Root element: `com.helger.html.hc.html.root.HCHtml` with `HCHead` (CSS) + `HCBody` (layout).
+- Root element: `com.helger.html.hc.html.root.HCHtml` with `HCHead` (CSS) + `HCBody` (layout). `lang` is the language of the render context.
 - Sections built from `HCDiv`, `HCTable`, `HCP` (from `ph-oton-html` subpackages).
-- CSS: a single embedded stylesheet (`<style>` in `<head>`) with class names prefixed by `HtmlRenderContext.getCssClassPrefix ()` (default `phlox-`). Inline styles only where strictly needed. Driven by `setEmbeddedStylesheet(...)` / `setCustomStylesheet(...)` on the context.
+- CSS: a single embedded stylesheet (`<style>` in `<head>`) with class names prefixed by `HtmlRenderContext.getCssClassPrefix ()` (default `phlox-`). Inline styles only where strictly needed. Driven by `setEmbeddedStylesheet(...)` / `setCustomStylesheet(...)` on the context: the first drops only the default stylesheet.
 - Rendering: `HCRenderer.getAsHTMLString(...)` for a `String`; `writeTo` writes this string as UTF-8.
 
 **Why HC and not raw strings:** safety (auto-escapes), reuse. The same approach the Helger stack already uses.
@@ -75,9 +75,12 @@ Built on `ph-pdf-layout`:
 
 **Page break policy:** `ph-pdf-layout` breaks the pages itself. The writer adds a `PLPageBreak` only for a `{{pagebreak}}` of the template. On top of that:
 
-- A table row is never cut in two, and the header row of a table repeats on every page.
-- A `{{row:}}` (the columns side by side) is kept on one page.
+- A table row is not cut in two, and the header row of a table repeats on every page.
+- A `{{row:}}` (the columns side by side) and a heading are kept on one page.
 - A `{{group:}}` whose block style has `keepTogether` (the default `pay` style) moves to the next page instead of being split.
+- All of these are split after all if they are higher than a page (more exactly: than 90 % of the content height), so that one very long value cannot make the whole PDF fail.
+- A `{{pagebreak}}` at the start or at the end of the document is removed in all formats, so a page break in a loop leaves no empty page.
+- `{{pagebreak}}` works at the top level of the template and directly in a group at the top level; such a group is split in two groups of the same style. In any other place (a row, a nested group, a list, a block quote) `ph-pdf-layout` cannot break the page, so it is ignored with a warning.
 
 **Known limits:**
 
@@ -85,6 +88,7 @@ Built on `ph-pdf-layout`:
 |---|---|---|
 | Images inside running text | An image that shares its paragraph with text is skipped; only an image that stands alone in its paragraph is drawn. | Put the image in a paragraph of its own. |
 | Image formats | Only raster images that `javax.imageio` reads (PNG, JPEG, GIF, BMP) are drawn. An SVG logo (or any other format) is skipped with a warning in the log. | Convert the logo to PNG. |
+| Image size | A damaged image and one of more than 25 million pixels are skipped with a warning in the log. The size is checked before the pixels are decoded. | Scale the image down. |
 | Heading at the bottom of a page | A heading is not kept with the block that follows it, so it can end up alone at the bottom of a page. | `{{pagebreak}}` before the heading, or a `{{group:}}` with `keepTogether` around the heading and its block. |
 | Text split across pages | A paragraph can be split between two pages, so the first words of a section can end up on one page and the rest on the next. | Same as for headings. |
 
@@ -162,7 +166,15 @@ Rechnungsnummer →  Rechnungsnummer [BT-1]
 
 ## Watermarks
 
-All writers honour `AbstractRenderContext.setUserWatermark(...)` and the static `PhloxProgramWatermark`. In HTML this is implemented via embedded CSS (`position: fixed`, `@media print`); in PDF the user watermark is a `PLTextWatermark` of `ph-pdf-layout` drawn behind the content of every page, and the program watermark is the page footer. In plain text the user watermark is the first line and the program watermark the last line. Full design in [[Watermarking]].
+All writers honour `AbstractRenderContext.setUserWatermark(...)` and the static `PhloxProgramWatermark`. In HTML this is implemented via CSS (`position: fixed`, `@media print`, inline styles from the `WatermarkSpec`); in PDF the user watermark is a `PLTextWatermark` of `ph-pdf-layout` drawn behind the content of every page, and the program watermark is the page footer. In plain text the user watermark is the first line and the program watermark the last line. Full design in [[Watermarking]].
+
+## Size of the input
+
+phlox sets no limit on the size of an invoice. The time and the memory of a render grow with it, and the PDF writer is the most expensive one: a note of 1 MB takes several seconds. If your application renders invoices from untrusted sources, cap the size of the XML before you read it. The readers and the writers say so in their Javadoc.
+
+## Plain text and terminals
+
+The output of the plain-text writer may go to a terminal, so all control characters except line feed and tab (C0, DEL, C1) and the bidirectional controls U+202A to U+202E and U+2066 to U+2069 are removed from every text. The marks U+200E and U+200F stay.
 
 ## What writers do **not** do
 

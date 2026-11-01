@@ -128,10 +128,12 @@ The HTML writer puts a class on every block. The classes of the default layout a
 |---------|---------|
 | `html.customStylesheet` | CSS text, added after the default stylesheet |
 | `html.customStylesheetFile` | Path of a CSS file, relative to the theme file. If both are given, the file comes first |
-| `html.embeddedStylesheet` | `false` leaves the default stylesheet out of the document |
+| `html.embeddedStylesheet` | `false` leaves the default stylesheet out of the document. The custom stylesheet, the variables and the fonts stay |
 | `html.cssClassPrefix` | Prefix of all classes |
 
 The variables of the theme are also written into the page as CSS custom properties (`:root{--blue:#1a56db;...}`), after the default stylesheet and before the custom one.
+
+The default stylesheet is written for A4: `@page{size:A4}` and a `.phlox-page` of 210 mm by 297 mm. `pdf.pageSize` has no effect on it, because the HTML output does not read the `pdf` part of a theme. For another paper size add the rules to the custom stylesheet, for example `@page{size:letter}.phlox-page{width:216mm;min-height:279mm}`.
 
 There is a difference between the two ways to add CSS, which is easy to miss:
 
@@ -168,9 +170,8 @@ A block that the template names with `{{class:name}}`, `{{group:name}}` or `{{ro
 | `pay` | The payment block: `--phlox-accent-wash` background, padding 10 |
 | `foot` | The footer: muted, 7.5 pt |
 | `head-logo`, `totals-col` | The width of a cell in a row: 25 % and 42 % |
-| `totals-due` | Light grey background; not used by the default template |
 
-A block style has the keys `fill`, `text`, `padding`, `borderTop`, `borderBottom` (objects with `color` and `width`), `fontSize`, `bold`, `widthPercent` and `keepTogether` (the group is never split between two pages; the default `pay` style has it). A style in a theme **changes the style of the same name** and keeps the rest, so `{"pay": {"padding": 14}}` only changes the padding. `extends` starts a new style from another one, and `reset: true` starts from nothing. All keys are described on the [[Themes]] page.
+A block style has the keys `fill`, `text`, `padding`, `borderTop`, `borderBottom` (objects with `color` and `width`), `fontSize`, `bold`, `widthPercent` and `keepTogether` (the group is not split between two pages unless it is higher than a page; the default `pay` style has it). The text colour, the font size and the bold of a group, row, table, list or block quote apply to the text inside it, unless that has an own value; headings and table header rows keep their font size. Fill, padding and lines work on all of them, on a table row and on a code block as well. A style in a theme **changes the style of the same name** and keeps the rest, so `{"pay": {"padding": 14}}` only changes the padding. `extends` starts a new style from another one, and `reset: true` starts from nothing. All keys are described on the [[Themes]] page.
 
 What the PDF cannot do: there is no inline colour, underline or font size, because CommonMark has no syntax for it. Colour a block, not a word. The level 1 heading is black, bold and 18 pt; to colour it, give it a name in your own template (`{{class:invoice-title}}` in front of the heading) and register a block style for that name.
 
@@ -214,7 +215,7 @@ Call `setFontFamily` before you change the sizes and colours of the fonts; it sw
 Things to know:
 
 - **Choose the font by its characters.** Roboto contains Latin, Cyrillic and Greek and the euro and rouble signs; it is what the tests use (`PdfSyntheticInvoiceTest`). Open Sans has the same scripts, but not the rouble sign. Other fonts of ph-fonts cover Chinese (Noto Sans SC, TC, HK) and Arabic (Markazi); these are not tested with phlox.
-- **Code blocks are not covered.** Text in backticks (the IBAN in the default template, for example) uses the family, but a fenced or indented code block is always Courier, so characters outside Western European languages in such a block are still drawn as `?`.
+- **Code uses the family too.** Text in backticks (the IBAN in the default template, for example) and fenced or indented code blocks use the family, so with a custom family nothing is drawn in Courier. Only the standard fonts use Courier for code. A family has no monospace font, so code is not monospaced then.
 - **Licences are yours.** phlox does not ship any font. Check the licence of the font you embed; the ph-fonts project lists the licence of each family.
 - **Watermarks follow the family.** A user watermark in Cyrillic or Greek needs the family as well.
 
@@ -232,7 +233,7 @@ When the structure has to change, and not only the look, write your own `.ptpl` 
 
 ## Mistakes the reader catches
 
-- An unknown key is an error with its place (`pdf.pageSzie`), so a typo does not silently do nothing. The keys of `common`, `html` and `pdf` are checked when the theme is applied.
+- An unknown key is an error with its place (`pdf.pageSzie`), so a typo does not silently do nothing. The keys of `common`, `html`, `pdf` and `text` are checked when the theme is applied.
 - A variable that is not defined, and has no fallback, is an error.
 - A name in `blockStyles` that the template never uses is not an error; it simply has no effect.
 - A font file that is missing, is not a `.ttf` or `.otf` file or cannot be loaded is an error with the place of the key (`pdf.fonts.regular`, `html.fonts`). For HTML `.woff` and `.woff2` files work as well.

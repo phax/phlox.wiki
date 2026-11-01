@@ -106,7 +106,7 @@ A caller who needs labels for branded terminology (e.g. "Invoice #" instead of "
 | `vatpointdate` | BT-8: `EEN16931DueDateTypeCode` of `en16931-basics`, which knows the UNTDID 2005 codes (3, 35, 432) and the ones of the CII binding (5, 29, 72); English names only |
 | `unit` | `UnitCodes` of [`ph-codelists-unit`](https://github.com/phax/ph-codelists) (UN/ECE Recommendation 20 and 21); English names plus a German translation (`ph-codelists-unit_de.properties`) |
 
-Every list falls back to the English name if it has no text in the requested language. At the moment German names exist for the VAT categories, some of the payment means, the document types and the unit codes; countries and currencies take the names of the JDK; all other lists are English only. A code that is in no list is shown as the code itself, with a WARN in the log. Translations are added in `en16931-basics` and `ph-codelists`, not in phlox, so every project benefits.
+Every list falls back to the English name if it has no text in the requested language. At the moment German, Spanish and French names exist for the VAT categories, some of the payment means and the document types, and German names for the unit codes; countries and currencies take the names of the JDK; all other lists are English only. A code that is in no list is shown as the code itself, with a WARN in the log. Translations are added in `en16931-basics` and `ph-codelists`, not in phlox, so every project benefits.
 
 ## Label policy for the German bundle
 

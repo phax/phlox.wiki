@@ -45,7 +45,7 @@ java -jar phlox-cli-full.jar -i invoice-cii.xml -f PDF -o invoice.pdf --zugferd 
 | PDF/A-3a | PDF/A-3 as tagged PDF: the logical structure is in the PDF (see below). |
 | PDF/UA-1 | Accessible PDF (ISO 14289-1): a tagged PDF with the PDF/UA identification in the XMP metadata. Alone or with any PDF/A level. |
 
-**Fonts:** PDF/A and PDF/UA require all fonts to be embedded. With `PdfFontFamily.STANDARD` (the default) the writer fails with a clear message, so set a font family. With any other family, `code` text uses the font of the family and list markers always use the body font, so no standard font is used at all.
+**Fonts:** PDF/A and PDF/UA require all fonts to be embedded. With `PdfFontFamily.STANDARD` (the default) the writer fails with a clear message, so set a font family. With any other family, `code` text and code blocks use the font of the family and list markers use the body font, so no standard font is used at all.
 
 ## Tagged PDF
 
@@ -67,7 +67,7 @@ The watermark, the page footer with the program attribution, fills, borders, lin
 ## Embedding
 
 - `PdfEmbeddedSource.ofSource (bytes, fileName)` embeds the source XML (UBL or CII) unchanged with the relationship `Source` and the MIME type `text/xml`.
-- `setEmbedAttachments (true)` embeds the attached documents (BT-125 of BG-24) with their MIME type and the relationship `Supplement`. A missing or duplicate file name is replaced by a unique one.
+- `setEmbedAttachments (true)` embeds the attached documents (BT-125 of BG-24) with their MIME type and the relationship `Supplement`. The file name of the invoice is reduced to a safe base name, a missing or duplicate one is replaced by a unique one, and a MIME type with an invalid syntax becomes `application/octet-stream`.
 - Both require PDF/A-3.
 
 ## ZUGFeRD / Factur-X

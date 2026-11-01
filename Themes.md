@@ -2,7 +2,7 @@
 
 See also [[Styling]] for a walk-through with a complete example.
 
-A **theme** is a JSON file that defines the layout parameters of the HTML and the PDF output: colours, fonts, page size, margins, the look of the blocks of the template, and the defaults of the render context (language, formats, template, logo, watermark). One file serves both outputs. The plain-text output uses only the `common` part, because colours, fonts and pages have no meaning in plain text.
+A **theme** is a JSON file that defines the layout parameters of the HTML, the PDF and the plain-text output: colours, fonts, page size, margins, line width, the look of the blocks of the template, and the defaults of the render context (language, formats, template, logo, watermark). One file serves all outputs. The plain-text output uses only the `common` and the `text` part, because colours, fonts and pages have no meaning in plain text.
 
 ```java
 final PhloxTheme aTheme = PhloxThemeReader.read (Path.of ("my-theme.json"));
@@ -11,19 +11,20 @@ final PdfRenderContext aPdfCtx = new PdfRenderContext ().applyTheme (aTheme);
 final TextRenderContext aTextCtx = new TextRenderContext ().applyTheme (aTheme);
 ```
 
-From the command line: `--theme my-theme.json`. The other options of the command line (`--lang`, `--template`, `--logo`, `--font`, `--watermark`) win over the theme.
+From the command line: `--theme my-theme.json`. The other options of the command line (`--lang`, `--template`, `--logo`, `--font`, `--watermark`, `--line-width`) win over the theme. The `--watermark` options change only their own value of a watermark in the theme.
 
 phlox stays stateless: nothing is read implicitly. A theme only changes a context when the caller applies it, and only the values that are in the theme.
 
 ## Rules of the file
 
 - **Comments:** JSON has none, so every key that starts with `$` is ignored, at any level: `"$comment": "..."`.
-- **Strict keys:** an unknown key is an error with the place of the key (`pdf.pageSzie`), so a typo is found. `PhloxThemeReader` checks the top level and the variables; the keys and the values of `common`, `html` and `pdf` are checked by `applyTheme`, so only the parts that a context applies (plain text: `common`).
+- **Strict keys:** an unknown key is an error with the place of the key (`pdf.pageSzie`), so a typo is found. `PhloxThemeReader` checks the top level and the variables; the keys and the values of `common`, `html`, `pdf` and `text` are checked by `applyTheme`, so only the parts that a context applies (plain text: `common` and `text`).
 - **Variables:** the object `variables` defines values like CSS custom properties. A name starts with `--`. A value is used in any text value, also in the value of another variable, with `var(--name)` or `var(--name, fallback)`. The fallback may contain balanced parentheses, for example another `var(...)`. A variable that is not defined and has no fallback, and a variable that refers to itself, are errors.
 - **Numbers:** a value that has to be a number can be a JSON number or a text, so it can be `"var(--size)"`.
 - **Colours:** `#rgb`, `#rrggbb`, `#rrggbbaa` (the alpha value is ignored), `rgb(r, g, b)`, `white` and `black`.
 - **Lengths:** a number of points, or a number with `mm`, `cm`, `in`, `pt` or `px` (0.75 pt): `"20mm"`.
 - **Relative paths** (logo, template, stylesheet, fonts) are relative to the folder of the theme file; `classpath:path` reads a resource.
+- **A theme is trusted input.** A path may leave the folder of the theme and `classpath:` may name any resource, so `"logo": "../../etc/hosts"` puts the content of that file into the output. If your application takes themes from users or tenants, check the paths in them yourself; phlox has no base folder restriction.
 
 ## The default colours
 
@@ -75,11 +76,21 @@ The label resolver is code and cannot be set in a theme.
 | `margins` | a length for all sides, or an object with `top`, `right`, `bottom`, `left` (a side that is not named keeps its value) |
 | `fonts` | object: `regular` (required), `bold`, `italic`, `boldItalic`; each is the path of a `.ttf` or `.otf` file or `classpath:path`. The fonts are embedded. A style without a file uses the closest style that has one. See [[Styling]] |
 | `bodyFont`, `headerFont`, `tableHeaderFont` | object: `size`, `bold`, `color` (`bold` selects the bold font of `fonts`) |
+| `pdfALevel` | PDF/A level: `2b`, `2u`, `3a`, `3b` or `3u` |
+| `pdfUA` | `true` creates a PDF/UA-1; `false` is the default |
+| `embedAttachments` | `true` embeds the attached documents (BG-24); needs PDF/A-3 (the command line then selects `3b` unless a level is named) |
+| `documentCreationDateTime` | creation date and time in the metadata, ISO 8601 with offset, like `2026-11-01T10:15:30+01:00` |
 | `blockStyles` | the look of the blocks that the template names with `{{class:name}}`, `{{group:name}}` and `{{row:name}}` (see [[Template Language]]) |
 
-A block style has the keys `fill`, `text`, `padding`, `borderTop` and `borderBottom` (objects with `color`, which is required, and `width`; both lines share one width, 0.75 pt by default), `fontSize`, `bold`, `widthPercent` (the width of a cell in a row) and `keepTogether` (`true` moves the group to the next page as a whole instead of splitting it; the default style `pay` does that; a group that is higher than a page cannot be kept together). A style **changes the style of the same name**, so `{"due": {"padding": 10}}` keeps the colours of the default. `extends` starts from another style, and `reset: true` starts from nothing.
+A block style has the keys `fill`, `text`, `padding`, `borderTop` and `borderBottom` (objects with `color`, which is required, and `width`; both lines share one width, 0.75 pt by default), `fontSize`, `bold`, `widthPercent` (the width of a cell in a row) and `keepTogether` (`true` moves the group to the next page as a whole instead of splitting it; the default style `pay` does that; a group that is higher than a page is split anyway). A style **changes the style of the same name**, so `{"due": {"padding": 10}}` keeps the colours of the default. `extends` starts from another style, and `reset: true` starts from nothing.
 
 The colour variables register the block styles and the section header fonts of the default template again, so the explicit values of the `pdf` part are applied after them.
+
+## `text`
+
+| Key | Value |
+|-----|-------|
+| `lineWidth` | The width in characters at which paragraphs are wrapped, `0` for no wrapping. Must not be negative. |
 
 ## Example
 
