@@ -1,6 +1,6 @@
 # News and noteworthy
 
-0.6.0 — work in progress
+0.6.0 — 2026-11-03
 
 **Functionality**
 
@@ -10,7 +10,8 @@
   New in the output: BT-32-1 (seller tax registration scheme), BT-128, BT-132, BT-133, BG-26 with BT-134 and BT-135 (per invoice line) and BT-193-1.
 * `cbc:InstructionNote` of a payment means, `cbc:NetworkID` of a card account and the line level `ram:TotalAllowanceChargeAmount` are shown as additional terms, although they are no terms of EN 16931.
 * A character that a font does not have, which the PDF shows as `?`, starts an action: `PdfRenderContext.setMissingCodePointCallback`.
-  Without a callback the first one of a document is logged as a warning. This holds for all fonts.
+  Without a callback the first one of a document is logged as a warning.
+  This holds for all fonts.
 * New terms: BT-11-1 project name (`getProjectName`), BT-122-1 document type other than `916` (`PhloxSupportingDocument.getDocumentTypeCode`) and BT-179-1 line identifier (`PhloxThirdPartyCharge.getLineID`).
   The MIME type of an attachment (BT-125-1) is shown next to the file name.
 * Spanish labels (`phlox-labels_es.properties`, `--lang es` in the CLI).
@@ -48,11 +49,12 @@
   Leading white space of a value is dropped now.
 * The EPC QR code no longer takes quadratic time on a long run of spaces in BT-83, BT-85 or a name.
 * The PDF writer no longer takes quadratic time on a long run of currency symbols or spaces.
-The fix is in ph-pdf-layout 8.4.1.
+  The fix is in ph-pdf-layout 8.4.1.
 * A `classpath:` image must have the file extension of an image.
   A warning about `| raw` with invoice data is in [[Template Language]].
 * Curly braces in a value are shown as they are in the PDF, and no longer as round ones.
-  They are escaped now, so a brace cannot start a directive of the rich text. This needs ph-pdf-layout 8.4.2.
+  They are escaped now, so a brace cannot start a directive of the rich text.
+  This needs ph-pdf-layout 8.4.2.
 * Values of the invoice in the log messages of phlox and in the warnings of the readers go through the new `PhloxLogHelper.sanitise`, which replaces newlines and control characters and caps the length, so they cannot forge log lines.
 * The plain-text output removes control characters (C0 except line feed and tab, DEL, C1) and the bidirectional controls U+202A to U+202E and U+2066 to U+2069 from every text, so an invoice cannot send terminal escapes or reorder an IBAN.
   The marks U+200E and U+200F stay.
@@ -184,6 +186,8 @@ The fix is in ph-pdf-layout 8.4.1.
 **CLI**
 
 * New options `--annotate-bt-ids`, `--date-style`, `--amount-min-fraction-digits`, `--percent-min-fraction-digits`, `--negative-style` and `--creation-date-time`.
+* New options `--no-page-header` and `--no-page-footer` leave out the page header or footer of the template, and `--page-header-on-first-page <true|false>` and `--page-footer-on-first-page <true|false>` decide whether they are on the first page too (default: header `false`, footer `true`).
+  They work for `PDF` and `HTML`.
 * `--watermark` merges over the watermark of the theme, and `--watermark-opacity` and `--watermark-rotation` work on it on their own; without any watermark they are an error.
 * `-l` with a language other than `en`, `de`, `es`, `fr` and `nl` is an error (new: `DefaultPhloxLabelResolver.isSupportedLocale`), and the `--font` options are an error with `TEXT`.
 * The warnings of the reader go to stderr, and on a failure the errors line by line.
@@ -193,7 +197,7 @@ The fix is in ph-pdf-layout 8.4.1.
 
 **Dependencies**
 
-* Updated to en16931-basics 1.0.4, ph-css 8.3.0 and ph-pdf-layout 8.4.3.
+* Updated to en16931-basics 1.0.4, ph-css 8.3.0, ph-pdf-layout 8.4.3 and kaltblut 0.9.6 (tests only).
   Spanish and French names of the code lists are used.
 * `pdfcompare`, `commons-cli` and `config` are no longer dependencies of `phlox-pdf` at runtime, so they are not in the CLI JAR any more.
 
