@@ -66,7 +66,7 @@ The fix is in ph-pdf-layout 8.4.1.
 * New `PhloxAdditionalTerm` and `additionalTerms ()` on `PhloxInvoice`, `PhloxSeller`, `PhloxBuyer`, `PhloxPaymentInstructions` and `PhloxInvoiceLine`: the first occurrence of a term stays in its field, every other value (second contract, invoicing period, delivery, payment means, card, mandate, price allowance, tax registration, ...) is an additional term.
   A custom template shows them with `{{#additional_terms}}{{term | label}}: {{value}}{{/additional_terms}}`, and loses them without it.
   New modifier `label`.
-* New API: `UblInvoiceReader.readInvoice` and `readCreditNote` with an `ErrorList`, the public constructor `UblInvoiceReader ()`, `PhloxSupportingDocument.isEmpty ()`, `PhloxCreditTransfer.isEmpty ()`, `PhloxCreditTransfer.getPaymentMeansCode ()` (filled by all readers), `PhloxReaderHelper`, `PhloxSpanNode`, and `AbstractPhloxAstVisitor.visitSpan`, which a visitor of its own must implement.
+* New API: `UblInvoiceReader.readInvoice` and `readCreditNote` with an `ErrorList`, the public constructor `UblInvoiceReader ()`, `PhloxSupportingDocument.isEmpty ()`, `PhloxCreditTransfer.isEmpty ()`, `PhloxCreditTransfer.getPaymentMeansCode ()` (filled by all readers), `PhloxReaderHelper`, `PhloxSpanNode`, `PhloxPageMarginNode`, `PhloxPageNumberNode`, the page header and footer switches of `AbstractRenderContext`, and `AbstractPhloxAstVisitor.visitSpan`, `visitPageMargin` and `visitPageNumber`, which a visitor of its own must implement.
 * HTML and TEXT share `PhloxLinkHelper.isSafeLink`; `PhloxAttachment.createLogo` and `getImageMimeCodeOrNull` are the shared logo handling.
   An SVG logo now has the right MIME type.
 * `PhloxTemplate.localize` has an overload with the annotation, which is part of the cache key.
@@ -106,6 +106,10 @@ The fix is in ph-pdf-layout 8.4.1.
   An amount of a VAT breakdown with BT-184 shows that currency instead of the symbol of BT-5.
 * UBL 2.1 credit note: BT-18 is read from `cbc:DocumentType` = `ATS`, as the binding says.
   `ATS` in `cbc:DocumentTypeCode` no longer counts.
+* UBL 2.5 credit note: BT-18 is also read from `cbc:DocumentType` = `ATS`, the form of the 2017 binding that the migration table of the 2026 binding accepts.
+  It was shown as a supporting document (BG-24) before.
+* UBL: the currency of the taxable amount (BT-116-1, `cbc:TaxableAmount/@currencyID`) was lost.
+  If it differs from the currency of the breakdown (BT-184 or BT-5), it is set in the new field `PhloxVatBreakdown.getTaxableAmountCurrency ()` and the default template shows the taxable amount with it.
 * UBL 2.1 credit note: an `AdditionalDocumentReference` with only an ID is BT-11, as the binding has no `cac:ProjectReference` there.
   The first one wins; any others stay in BG-24.
 * UBL 2.5: a line charge code without `@listID` is BT-193 if it is only part of UNTDID 5153, because the binding allows to omit BT-193-1.
@@ -121,6 +125,12 @@ The fix is in ph-pdf-layout 8.4.1.
 
 **Templates**
 
+* Page header and footer: `{{header}}` … `{{end}}` and `{{footer}}` … `{{end}}` with `{{page}}` and `{{pages}}`.
+  The PDF shows them on every page, the HTML on every printed page through CSS page margin boxes; plain text has none.
+  The default template has a header with the seller and the invoice number from the second page on, and a footer with the invoice number and "Page 1 of 2" on every page, so all PDF and HTML output changes.
+  `setShowPageHeader`, `setShowPageFooter`, `setShowPageHeaderOnFirstPage` and `setShowPageFooterOnFirstPage`, the theme keys of the same names and `--no-page-header`, `--no-page-footer`, `--page-header-on-first-page` and `--page-footer-on-first-page` change that.
+  New labels `page.footer.page` and `page.footer.of`, new block styles `page-header` and `page-footer`.
+  See [[Template Language]].
 * Templates are checked at load time for whether they show all BTs: `EPhloxTemplateCoverageMode.WARN` logs the missing BTs (the default), `REJECT` refuses the template with a `PhloxTemplateException` of the new stage `LOAD`.
   The mode is an additional parameter of `PhloxTemplate.fromString`, `fromClasspath` and `fromFile`; `--template-coverage` in the CLI.
   `PhloxTemplate.getMissingBTs ()` lists the gaps, `PhloxTemplate.checkCoverage (...)` applies a mode to a loaded template.
@@ -183,7 +193,7 @@ The fix is in ph-pdf-layout 8.4.1.
 
 **Dependencies**
 
-* Updated to en16931-basics 1.0.4, ph-css 8.3.0 and ph-pdf-layout 8.4.2.
+* Updated to en16931-basics 1.0.4, ph-css 8.3.0 and ph-pdf-layout 8.4.3.
   Spanish and French names of the code lists are used.
 * `pdfcompare`, `commons-cli` and `config` are no longer dependencies of `phlox-pdf` at runtime, so they are not in the CLI JAR any more.
 

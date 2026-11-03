@@ -26,6 +26,8 @@ Shared by every writer.
 | `setLogo(PhloxAttachment)` | `PhloxAttachment` | `null` | Image to draw in the header. Each writer adapts it to its medium (HTML data-URI, PDF `PLImage`, plain text the alternative text, e.g. `[Logo]`). |
 | `setLabelResolver(IPhloxLabelResolver)` | `IPhloxLabelResolver` | `DefaultPhloxLabelResolver.INSTANCE` | Replace the resource-bundle lookup with a custom one (useful for branding). |
 | `setAnnotateBtIDs(boolean)` | `boolean` | `false` | When true, every label is suffixed with its EN 16931 ID (`Invoice number [BT-1]`). Debug aid. |
+| `setShowPageHeader(boolean)`, `setShowPageFooter(boolean)` | `boolean` | `true` | Show the page header and footer of the template (`{{header}}`, `{{footer}}`): in PDF on every page, in HTML on every printed page. Plain text has no pages. See [[Template Language]]. |
+| `setShowPageHeaderOnFirstPage(boolean)`, `setShowPageFooterOnFirstPage(boolean)` | `boolean` | `false` for the header, `true` for the footer | Show them on the first page too. |
 | `setUserWatermark(WatermarkSpec)` | `WatermarkSpec` | `null` | A caller-defined watermark drawn on every page ("DRAFT", "PRELIMINARY", ...). Separate from the library's program watermark. See [[Watermarking]]. |
 | `setTemplate(IPhloxTemplate)` | `IPhloxTemplate` | `null` | Optional custom `.ptpl` template. When set, `HtmlInvoiceWriter`, `PdfInvoiceWriter` and `TextInvoiceWriter` render through it (`HtmlTemplateEmitter` / `PdfTemplateEmitter` / `TextTemplateEmitter`); when `null`, they use the default template (`PhloxTemplate.getDefault ()`). The `IPhloxTemplate` marker interface lives in `phlox-api`; the parser implementation lives in the `phlox-template` module. Whether a template that does not show all BTs is accepted is decided when it is loaded, not here. See [[Template Language]]. |
 
@@ -66,7 +68,7 @@ Inherits all `AbstractRenderContext` knobs and adds:
 | `setHeaderFont(FontSpec)` | `FontSpec` | Helvetica-Bold 8pt in the muted colour of the palette | Default font for section headings. |
 | `setTableHeaderFont(FontSpec)` | `FontSpec` | Helvetica-Bold 7.5pt in the muted colour of the palette | Font for table column headers (line table, VAT breakdown). |
 | `setPalette(PdfPalette)` | `PdfPalette` (ink, muted, faint, rule, wash, accent, accent wash) | `PdfPalette.DEFAULT` | The colours of the default layout. Registers the block styles of the default template again and resets the header font and the table header font, so call it before these are changed. |
-| `putBlockStyle(String, PdfBlockStyle)` | `PdfBlockStyle` (fill and text colour, padding, top and bottom border, font size, bold, width percent, keep together; from `PdfBlockStyle.builder ()`) | The styles of the default template (`kind`, `label`, `muted`, `party-name`, `rule`, `head-logo`, `totals-col`, `totals`, `due`, `pay`, `foot`) | Look of the template blocks and table rows marked with `{{class:name}}`, `{{group:name}}` or `{{row:name}}`. A class without a style is logged at DEBUG and rendered unstyled. |
+| `putBlockStyle(String, PdfBlockStyle)` | `PdfBlockStyle` (fill and text colour, padding, top and bottom border, font size, bold, width percent, keep together; from `PdfBlockStyle.builder ()`) | The styles of the default template (`kind`, `label`, `muted`, `party-name`, `rule`, `head-logo`, `totals-col`, `totals`, `due`, `pay`, `foot`, `page-header`, `page-footer`) | Look of the template blocks and table rows marked with `{{class:name}}`, `{{group:name}}` or `{{row:name}}`. A class without a style is logged at DEBUG and rendered unstyled. |
 | `setPdfALevel(EPdfALevel)` | `com.helger.pdflayout.pdfa.EPdfALevel` | `null` (no PDF/A) | PDF/A level of the output: `PDF_A_2B`, `PDF_A_2U`, `PDF_A_3A` (tagged PDF), `PDF_A_3B` or `PDF_A_3U`. Requires a font family other than `PdfFontFamily.STANDARD`. See [[PDF/A and ZUGFeRD|PDF-A]]. |
 | `setDocumentCreationDateTime(ZonedDateTime)` | `java.time.ZonedDateTime` | `null` (the current time) | Creation date of the PDF metadata. A fixed value makes the output reproducible. |
 | `setPdfUA(boolean)` | `boolean` | `false` | Create a PDF/UA-1 (accessible, tagged PDF with the PDF/UA identification). Can be combined with any PDF/A level. Requires a font family other than `PdfFontFamily.STANDARD`. |
@@ -165,6 +167,10 @@ The open-source build ships with a small low-opacity attribution in the corner; 
 | `--watermark-rotation <degrees>` | the theme, else `-45` | Rotation in degrees, likewise. |
 | `--line-width <characters>` | the theme, else `80` | `TEXT` only: width at which paragraphs are wrapped; `0` means no wrapping. |
 | `--annotate-bt-ids` | off, or the theme | Show the Business Term number after each label, like `Invoice number [BT-1]`. |
+| `--no-page-header` | the theme, else shown | PDF and HTML: leave out the page header of the template (seller and invoice number). |
+| `--page-header-on-first-page <true\|false>` | the theme, else `false` | PDF and HTML: show the page header on the first page too. |
+| `--no-page-footer` | the theme, else shown | PDF and HTML: leave out the page footer of the template (invoice number and page number on every page). |
+| `--page-footer-on-first-page <true\|false>` | the theme, else `true` | PDF and HTML: show the page footer on the first page too. |
 | `--date-style <style>` | the theme, else `LONG` | Style of formatted dates: `SHORT`, `MEDIUM`, `LONG` or `FULL`. |
 | `--amount-min-fraction-digits <n>` | the theme, else the digits of the currency | Minimum fraction digits of amounts; must not be negative. |
 | `--percent-min-fraction-digits <n>` | the theme, else `2` | Minimum fraction digits of percentages; must not be negative. |

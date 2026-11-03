@@ -56,7 +56,7 @@ Internally:
 - BT-9 — header `DueDate` (Invoice) vs `PaymentMeans/PaymentDueDate` (Credit Note, 2017 only; 2026 uses `DueDate` for both).
 - BG-25 — `InvoiceLine` vs `CreditNoteLine`.
 - BT-129 — `InvoicedQuantity` vs `CreditedQuantity`.
-- BT-18 — `DocumentTypeCode` = `130` (Invoice) vs `DocumentType` = `ATS` (Credit Note, 2017 only; 2026 uses `130` for both). The 2017 credit note also accepts `130`.
+- BT-18 — `DocumentTypeCode` = `130` (Invoice) vs `DocumentType` = `ATS` (Credit Note, 2017 only; 2026 uses `130` for both). The 2017 credit note also accepts `130`, and the 2026 credit note also accepts `ATS`, as the migration table of the binding allows.
 
 **BT-11 in the credit note of UBL 2.1.** That version has no `cac:ProjectReference` in a credit note, so the binding uses `cac:AdditionalDocumentReference/cbc:ID` without a discriminator. The reader takes the first reference that has only an ID as BT-11. Every other reference stays in BG-24; so a supporting document that has nothing but an ID is read as BT-11.
 
@@ -103,6 +103,7 @@ Internally:
 - **BT-83.** It sits on the settlement, so it is kept without any payment means.
 - **BG-24.** Every `AdditionalReferencedDocument` that is neither `50` (BT-17) nor `130` (BT-18) is a supporting document, as in UBL. The binding only knows `916` (BT-122-1). Another code is kept in `PhloxSupportingDocument.getDocumentTypeCode ()` and shown, so the document does not vanish and the code is not lost.
 - **BT-184.** Only set if it differs from BT-5, as in UBL.
+- **BT-116-1.** CII has no currency for the taxable amount. In UBL (2.1 and 2.5), `cbc:TaxableAmount/@currencyID` is only set if it differs from the currency of the breakdown, which is BT-184 or, without it, BT-5.
 - **D25A changes.** `BuyerReferenceID` instead of `BuyerReference`, `GlobalID` for the party identifiers BT-29/46/60/71, `Value` or `ValueMeasure` for item attributes. A document of the 2017 binding keeps its `ram:ID` and `ram:BuyerReference` in addition. BT-11-1 (`ram:SpecifiedProcuringProject/ram:Name`) is kept in both releases unless it repeats BT-11 or is the filler `None`.
 - **Contacts and identifiers.** `PersonName` and `DepartmentName` for BT-41 and BT-56, separated by a comma, in both releases. For BT-60 and BT-71 `GlobalID` comes before `ID`, because only `GlobalID` has a scheme identifier.
 - **Dates.** A date that cannot be read, a format that is not supported (such as `610`) and the time of a date with format `208` are not lost: the text of the source is an additional term with the label of the date. Only BT-2 of format `208` has BT-166 for it.

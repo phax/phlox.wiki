@@ -330,13 +330,14 @@ Renamed "Document level charges and taxes" in EN 16931:2026; BT-99…BT-104 beca
 
 Held in `PhloxDocumentTotals.thirdPartyCharges ()`.
 
-> Apart from BT-117 with a BT-184, BT-111 is the only amount on the model whose currency may differ from BT-5. A template selects BT-6 as its currency with the modifier `amount:BT-6`: `{{BT-111 | amount:BT-6}}` (see [[Template Language]] format modifiers).
+> Apart from BT-116 with a BT-116-1 or a BT-184 and BT-117 with a BT-184, BT-111 is the only amount on the model whose currency may differ from BT-5. A template selects BT-6 as its currency with the modifier `amount:BT-6`: `{{BT-111 | amount:BT-6}}` (see [[Template Language]] format modifiers).
 
 ## BG-23 VAT Breakdown (1..n) — `PhloxVatBreakdown`
 
 | BT | Name | Type | Card. | Field |
 |----|------|------|-------|-------|
 | BT-116 | Taxable amount | Amount | 1..1 | `m_aTaxableAmount` |
+| BT-116-1 | Taxable amount currency (*2026*) | Code | 0..1 | `m_sTaxableAmountCurrency`. Only set if it differs from BT-184 or, without it, from BT-5 |
 | BT-117 | Tax amount (0..1 since 2026, margin schemes) | Amount | 0..1 | `m_aTaxAmount` |
 | BT-118 | VAT category code | Code | 1..1 | `m_sCategoryCode` |
 | BT-119 | VAT rate | Percentage | 0..1 | `m_aRate` |

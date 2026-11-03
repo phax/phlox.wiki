@@ -51,6 +51,8 @@ The HTML writer writes all variables into the page as CSS custom properties (`:r
 | `amountMinFractionDigits`, `percentMinFractionDigits` | minimum number of decimals; a value that has more shows them |
 | `negativeStyle` | how negative numbers are shown (`minus-sign`, `parentheses`) |
 | `annotateBtIDs` | `true` or `false` |
+| `showPageHeader`, `showPageFooter` | `true` (the default) or `false`: the page header and footer of the template in the PDF and the printed HTML |
+| `showPageHeaderOnFirstPage`, `showPageFooterOnFirstPage` | `true` or `false`: show them on the first page too; the defaults are `false` for the header and `true` for the footer |
 | `template` | `default`, `classpath:path` or the path of a `.ptpl` file. It is loaded with the coverage mode `WARN`; use `--template-coverage REJECT` or `PhloxTemplate.checkCoverage (...)` to be stricter (see [[Template Language]]) |
 | `logo` | path of a PNG, JPEG or GIF file, or `classpath:path` |
 | `watermark` | object: `text` (required), `opacity`, `rotation`, `color`, `position` (`center`, `top`, `bottom`, `footer-right`), `fontSize`, `repeatPerPage` |

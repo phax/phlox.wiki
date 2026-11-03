@@ -44,7 +44,7 @@ See the project root coding rules for the complete list.
 - **Writer tests:** corpus smoke tests for HTML, PDF and plain text, with and without a template (HTML and PDF in all five languages), plus content assertions. The PDF tests read the PDF back with PDFBox.
 - **Label tests:** every BG/BT key of the English bundle exists in the Dutch, French, German and Spanish bundles, and vice versa.
 - **CLI tests:** `PhloxCliTest` runs the command line through picocli.
-- **Reference files:** `HtmlMastersTest`, `PdfMastersTest` and `TextMastersTest` compare the output of 20 invoices in EN and DE with the files in `src/test/resources/masters`. After an intended change of the output, write them again with `-Dphlox.updateMasters=true` and review the `git diff`.
+- **Reference files:** `HtmlMastersTest`, `PdfMastersTest` and `TextMastersTest` compare the output of 23 invoices in EN and DE with the files in `src/test/resources/masters`. After an intended change of the output, write them again with `-Dphlox.updateMasters=true` and review the `git diff`.
 
 ## PRs
 

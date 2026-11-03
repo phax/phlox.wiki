@@ -113,6 +113,7 @@ The same file renders to HTML (semantic `<h1>`, `<h2>`, `<table>`, `<strong>`, `
 | Block attributes | phlox directive (optional) | `{{class:totals-row}}` before a block |
 | Layout group | phlox directive | `{{group:name}}` … `{{end}}` |
 | Layout row | phlox directive | `{{row:name}}` … `{{end}}` |
+| Page header and footer | phlox directive | `{{header}}` … `{{end}}`, `{{footer}}` … `{{end}}` with `{{page}}` and `{{pages}}` |
 
 The grammar is a strict superset of CommonMark 0.30 with the two GFM extensions enabled. The phlox additions are all Mustache placeholders, so they're invisible to plain CommonMark tools and don't break syntax highlighting.
 
@@ -348,6 +349,41 @@ CommonMark only stacks blocks. To put blocks side by side or to box them, the te
 - A group without a matching `{{end}}`, an `{{end}}` without a group and mismatched section tags are logged as warnings. A section that is never closed is logged too, and then fails as a `PhloxTemplateException` when JMustache compiles the template.
 - In PDF a row is not split over two pages; it moves to the next page as a whole. Only a row that is higher than a page is split.
 
+## Page header and footer
+
+`{{header}}` and `{{footer}}` up to their `{{end}}` are the page header and the page footer: they are not part of the flow of the document, but repeated at the top and the bottom of every page. The default template has both:
+
+```ntpl
+{{header}}
+
+{{BG-4.BT-27}} · {{?is_invoice}}{{label:section.header.title.invoice}}{{/is_invoice}}{{?is_credit_note}}{{label:section.header.title.creditnote}}{{/is_credit_note}} {{BT-1}}
+
+{{end}}
+
+{{footer}}
+
+{{BT-1}} · {{label:page.footer.page}} {{page}} {{label:page.footer.of}} {{pages}}
+
+{{end}}
+```
+
+- `{{page}}` is the number of the current page, `{{pages}}` the number of pages. They only work in the header and the footer; anywhere else they are dropped with a warning.
+- A template has at most one header and one footer, at the top level, each on a line of its own like the other layout tags. A second one, or one in a group or row, is a `PhloxTemplateException` of stage `PARSE`.
+- They have the block classes `page-header` and `page-footer`. In PDF the default block styles of these names set them in `--phlox-faint`, 7.5 pt; a theme can change them like any block style.
+- PDF: the page header and footer of the page set (`PLPageSet.setPageHeader`, `setPageFooter`); the header sits in the top margin, the attribution of the program below the footer. A value of the invoice never becomes a page number, even if it contains `${total-page-number}`.
+- HTML: CSS page margin boxes (`@page{@top-left{...}@bottom-left{...}}`) with `counter(page)` and `counter(pages)`, so a browser that supports page margin boxes (Chrome 131 and later, print engines) shows them on every printed page. They are plain text: the styling, links and images are not shown; blocks become lines. On screen they are not visible.
+- Plain text: no pages, so no header and no footer.
+- A value that is only shown in the header or footer does not count for the coverage of the BTs, because plain text does not show it.
+
+| Switch | Default | Render context | Theme (`common`) | CLI |
+|--------|---------|----------------|------------------|-----|
+| Show the header | on | `setShowPageHeader` | `showPageHeader` | `--no-page-header` |
+| Header on the first page too | off, because the first page starts with the invoice number | `setShowPageHeaderOnFirstPage` | `showPageHeaderOnFirstPage` | `--page-header-on-first-page <true\|false>` |
+| Show the footer | on | `setShowPageFooter` | `showPageFooter` | `--no-page-footer` |
+| Footer on the first page too | on | `setShowPageFooterOnFirstPage` | `showPageFooterOnFirstPage` | `--page-footer-on-first-page <true\|false>` |
+
+Without the first page, PDF uses a different first page header or footer that is empty (the attribution of the program stays), and HTML adds `@page:first` without the margin box.
+
 ### Sentinels and invoice data
 
 A layout tag becomes a sentinel in the substituted text, which the post-pass turns into the layout. A sentinel is delimited by the Unicode noncharacter U+FDD0 (`PhloxInvoiceMustacheContext.SENTINEL_MARKER`), for example `\uFDD0PHLOX:GROUP=party\uFDD0`. That character is removed from every value of an invoice, with all modifiers including `raw`, so only a template can produce a sentinel. A note like `[[PHLOX:ROW=x]]` is plain text.
@@ -534,6 +570,7 @@ How each CommonMark / GFM / Mustache construct lands in the three output formats
 | `{{bg:#rrggbb}}` … `{{endbg}}` | `<span style="background-color:#rrggbb">` | background behind the run inside `PLRichText` | the text |
 | `{{group:name}}` … `{{end}}` | `<div class="phlox-name">` | `PLVBox` in a `PLBox`, styled with the block style `name` | the content |
 | `{{row:name}}` … `{{end}}` | `<div class="phlox-row phlox-name">`, laid out as a CSS grid | `PLHBox`; one column per cell group | the groups stacked |
+| `{{header}}` / `{{footer}}` … `{{end}}` | `@page` margin box (`@top-left` / `@bottom-left`) with `counter(page)` / `counter(pages)`, only when printed | page header / footer of the `PLPageSet`, with the block style `page-header` / `page-footer` | left out |
 | `{{class:name}}` before a block (or before a table row) | class `phlox-name` on the next block / table row | fill and text colour from `PdfRenderContext.putBlockStyle (name, new PdfBlockStyle (fill, text))`. With several classes (`{{class:a b}}`, or two tags) all styles apply, and a later class wins for what it sets | no effect |
 
 ## Limitations

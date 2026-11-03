@@ -140,7 +140,7 @@ Because labels were already resolved in stage 0, the only constructs the runtime
 - `{{BT-X | modifier}}` — formatted leaves.
 - `{{#¤SECTION¤ENCODED}}…{{/¤SECTION¤ENCODED}}` — sections: iteration over a list, or the scope of a single object that has content.
 - `{{#¤PRESENT¤ENCODED}}…{{/¤PRESENT¤ENCODED}}` — presence checks emitted by stage 0.
-- `{{class:…}}`, `{{group:…}}`, `{{row:…}}`, `{{end}}`, `{{pagebreak}}`, `{{color:…}}`, `{{endcolor}}`, `{{bg:…}}`, `{{endbg}}` — sentinels.
+- `{{class:…}}`, `{{group:…}}`, `{{row:…}}`, `{{end}}`, `{{header}}`, `{{footer}}`, `{{page}}`, `{{pages}}`, `{{pagebreak}}`, `{{color:…}}`, `{{endcolor}}`, `{{bg:…}}`, `{{endbg}}` — sentinels.
 - `logo`, `is_invoice`, `is_credit_note`, `references_present`, `line_extras_present`, `line_allowances_present`, `line_charges_present` — synthesised booleans.
 - `epc_payload` — the text of the EPC QR code.
 - `{{..X}}` — like `X`, but JMustache continues with the enclosing context if the current one has no value. The invoice ends the search, so a value that is missing everywhere stays empty.
@@ -158,6 +158,7 @@ For a placeholder `{{name | modifier:arg}}`:
    - `class:foo` → emit the sentinel `⟦PHLOX:CLASS=foo⟧` (post-pass picks this up).
    - `group:foo`, `row:foo`, `end` → emit the sentinels `⟦PHLOX:GROUP=foo⟧`, `⟦PHLOX:ROW=foo⟧`, `⟦PHLOX:END⟧`.
    - `pagebreak` → emit the sentinel `⟦PHLOX:PAGEBREAK⟧`.
+   - `header`, `footer`, `page`, `pages` → emit `⟦PHLOX:HEADER⟧`, `⟦PHLOX:FOOTER⟧`, `⟦PHLOX:PAGE⟧`, `⟦PHLOX:PAGES⟧`. The post-pass builds a `PhloxPageMarginNode` up to the matching `{{end}}`, and a `PhloxPageNumberNode` for each page tag in it.
    - `color:#rrggbb`, `bg:#rrggbb`, `endcolor`, `endbg` → emit `⟦PHLOX:COLOR=rrggbb⟧`, `⟦PHLOX:BG=rrggbb⟧`, `⟦PHLOX:ENDCOLOR⟧`, `⟦PHLOX:ENDBG⟧`. The post-pass turns the inline nodes between them into a `PhloxSpanNode`.
 
    In this page `⟦` and `⟧` both stand for the Unicode noncharacter U+FDD0 (`PhloxInvoiceMustacheContext.SENTINEL_MARKER`), which delimits a sentinel. That character is removed from every invoice value before anything else happens to it, in every modifier path, so invoice data cannot forge a sentinel.

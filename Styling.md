@@ -12,11 +12,11 @@ There are three levels. Start at the first one; go further only when you need to
 
 ## Example: a layout in blue
 
-The theme below makes blue the central colour of the whole layout. It defines a scale of seven blues once, maps them onto the seven colours of the default layout, and adds a few touches for each output.
+The theme below keeps the layout of the default template and only changes its colours. It defines a scale of seven blues once and maps them onto the seven colours of the default layout.
 
 ```json
 {
-  "$comment": "A theme in blue: all hues of the layout come from one blue scale. Every key that starts with a dollar sign is ignored.",
+  "$comment": "A theme in blue: the layout of the default template, with all hues from one blue scale. Every key that starts with a dollar sign is ignored.",
   "variables": {
     "--navy": "#0b1f3a",
     "--slate-blue": "#4a6285",
@@ -34,18 +34,12 @@ The theme below makes blue the central colour of the whole layout. It defines a 
     "--phlox-accent": "var(--blue)",
     "--phlox-accent-wash": "var(--sky)"
   },
-  "html": {
-    "$comment": "The variables above already restyle the page; the stylesheet adds what they do not reach.",
-    "customStylesheet": "@media screen{body{background:var(--phlox-accent-wash)}} .phlox-title{color:var(--phlox-accent)} .phlox-table th{border-bottom-color:var(--phlox-accent)}"
-  },
-  "pdf": {
-    "bodyFont": { "color": "var(--navy)" },
-    "headerFont": { "color": "var(--blue)" },
-    "tableHeaderFont": { "color": "var(--blue)" },
-    "blockStyles": {
-      "party-name": { "text": "var(--navy)" },
-      "pay": { "borderTop": { "color": "var(--blue)", "width": 1 } }
-    }
+  "common": {
+    "$comment": "The page header (seller and invoice number) and the page footer (invoice number and page) of the default template, in --phlox-faint. These are the defaults: the header starts on the second page, because the first page starts with the invoice number.",
+    "showPageHeader": true,
+    "showPageHeaderOnFirstPage": false,
+    "showPageFooter": true,
+    "showPageFooterOnFirstPage": true
   }
 }
 ```
@@ -57,12 +51,10 @@ What the parts do:
 | Part | Effect |
 |------|--------|
 | `--navy` ... `--sky` | The blue scale. The names are free; a name starts with `--`. |
-| `--phlox-ink` ... `--phlox-accent-wash` | The seven colours of the default layout, each set to a value of the scale with `var(--name)`. This alone turns the HTML and the PDF blue. |
-| `html.customStylesheet` | HTML only: a light blue background around the page on screen, a blue invoice title and a blue line below the table headers. |
-| `pdf.bodyFont` | PDF only: navy text instead of black. |
-| `pdf.headerFont`, `pdf.tableHeaderFont` | PDF only: the section headers and the table headers are blue instead of grey. |
-| `pdf.blockStyles.party-name` | PDF only: the party names are navy. |
-| `pdf.blockStyles.pay` | PDF only: a blue line above the payment block, in addition to its light blue background. |
+| `--phlox-ink` ... `--phlox-accent-wash` | The seven colours of the default layout, each set to a value of the scale with `var(--name)`. This turns the HTML and the PDF blue. |
+| `common.showPageHeader` ... `showPageFooterOnFirstPage` | The page header (seller and invoice number, from the second page on) and the page footer (invoice number and page, on every page) of the PDF and of the printed HTML, in `--phlox-faint` (here `--mist`). These are the defaults; the keys only make them visible. |
+
+To fine-tune one output as well, add an `html` or a `pdf` part, for example `"pdf": { "headerFont": { "color": "var(--blue)" } }` for blue section headers in the PDF; see [[Themes]] for all keys.
 
 ### Using the theme
 
@@ -83,8 +75,8 @@ java -jar phlox-cli-full.jar -i invoice.xml -o invoice.pdf -f PDF --theme blue-t
 
 `BlueThemeTest` renders an example invoice with the theme and checks, for both outputs, that blue is the only hue:
 
-- HTML: the variables of the theme are written after the default stylesheet, so they win, and the custom stylesheet comes last.
-- PDF: the content of the page is searched for colours. The accent, the light accent and the navy text are there, the teal of the default layout is gone, and every colour that is not grey is blue.
+- HTML: the variables of the theme are written after the default stylesheet, so they win.
+- PDF: the content of the page is searched for colours. The accent, the light accent, the navy line below the table headers and the mist of the page header and footer are there, the teal of the default layout is gone, and every colour that is not grey is blue.
 
 Run it with `mvn -pl phlox-cli -am -Dtest=BlueThemeTest -Dsurefire.failIfNoSpecifiedTests=false test`. The two rendered files are left in `phlox-cli/generated/blue/` (`blue.html` and `blue.pdf`), so that you can look at them. To test your own theme the same way, copy the test and the JSON file.
 
@@ -169,6 +161,7 @@ A block that the template names with `{{class:name}}`, `{{group:name}}` or `{{ro
 | `due` | The amount due: accent background, white bold text, padding 8 |
 | `pay` | The payment block: `--phlox-accent-wash` background, padding 10 |
 | `foot` | The footer: muted, 7.5 pt |
+| `page-header`, `page-footer` | The page header and footer (`{{header}}`, `{{footer}}`): `--phlox-faint`, 7.5 pt |
 | `head-logo`, `totals-col` | The width of a cell in a row: 25 % and 42 % |
 
 A block style has the keys `fill`, `text`, `padding`, `borderTop`, `borderBottom` (objects with `color` and `width`), `fontSize`, `bold`, `widthPercent` and `keepTogether` (the group is not split between two pages unless it is higher than a page; the default `pay` style has it). The text colour, the font size and the bold of a group, row, table, list or block quote apply to the text inside it, unless that has an own value; headings and table header rows keep their font size. Fill, padding and lines work on all of them, on a table row and on a code block as well. A style in a theme **changes the style of the same name** and keeps the rest, so `{"pay": {"padding": 14}}` only changes the padding. `extends` starts a new style from another one, and `reset: true` starts from nothing. All keys are described on the [[Themes]] page.
