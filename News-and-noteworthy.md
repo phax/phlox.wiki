@@ -4,10 +4,13 @@
 
 **Functionality**
 
-* All data of the XML now appears in the output of the default template (PDF, HTML and text): a reader, the model and the template must not drop a value, and every occurrence of a repeated element is shown.
+* All data of the XML that is valid under the EN 16931 rules now appears in the output of the default template (PDF, HTML and text): a reader, the model and the template must not drop a value, and every occurrence of a repeated element is shown.
   `PdfAllDataShownTest` in `phlox-pdf` enforces this over all test invoices with an explicit list of exceptions, and changes the value of each XPath once to prove that it reaches the PDF.
 * The default template now shows all BTs.
   New in the output: BT-32-1 (seller tax registration scheme), BT-128, BT-132, BT-133, BG-26 with BT-134 and BT-135 (per invoice line) and BT-193-1.
+* `cbc:InstructionNote` of a payment means, `cbc:NetworkID` of a card account and the line level `ram:TotalAllowanceChargeAmount` are shown as additional terms, although they are no terms of EN 16931.
+* A character that a font does not have, which the PDF shows as `?`, starts an action: `PdfRenderContext.setMissingCodePointCallback`.
+  Without a callback the first one of a document is logged as a warning. This holds for all fonts.
 * New terms: BT-11-1 project name (`getProjectName`), BT-122-1 document type other than `916` (`PhloxSupportingDocument.getDocumentTypeCode`) and BT-179-1 line identifier (`PhloxThirdPartyCharge.getLineID`).
   The MIME type of an attachment (BT-125-1) is shown next to the file name.
 * Spanish labels (`phlox-labels_es.properties`, `--lang es` in the CLI).
@@ -24,7 +27,8 @@
   The rules and how to use `epc_payload` in a custom template are in [[Template Language]].
   New label: `section.payment.epcqrcode`.
 * Amounts and percentages are no longer rounded: a unit price of `0.1212` stays that.
-  `setAmountFractionDigits` and `setPercentFractionDigits` now are the minimum.
+  The fraction digits are now a minimum, so the options are renamed: `setAmountMinFractionDigits`, `setPercentMinFractionDigits`, the theme keys `amountMinFractionDigits` and `percentMinFractionDigits`, and the CLI options `--amount-min-fraction-digits` and `--percent-min-fraction-digits`.
+  The old names are gone.
 * The item price base quantity (BT-149) is always shown, also if it is 1.
 * `dateStyle` of the format options now has an effect: the modifier `date` without argument uses it, and the default template shows all dates that way.
   The default is `LONG`, so the output of the default template only changes for the two dates that were medium (BT-26 and BT-218).
@@ -47,6 +51,8 @@
 The fix is in ph-pdf-layout 8.4.1.
 * A `classpath:` image must have the file extension of an image.
   A warning about `| raw` with invoice data is in [[Template Language]].
+* Curly braces in a value are shown as they are in the PDF, and no longer as round ones.
+  They are escaped now, so a brace cannot start a directive of the rich text. This needs ph-pdf-layout 8.4.2.
 * Values of the invoice in the log messages of phlox and in the warnings of the readers go through the new `PhloxLogHelper.sanitise`, which replaces newlines and control characters and caps the length, so they cannot forge log lines.
 * The plain-text output removes control characters (C0 except line feed and tab, DEL, C1) and the bidirectional controls U+202A to U+202E and U+2066 to U+2069 from every text, so an invoice cannot send terminal escapes or reorder an IBAN.
   The marks U+200E and U+200F stay.
@@ -60,7 +66,7 @@ The fix is in ph-pdf-layout 8.4.1.
 * New `PhloxAdditionalTerm` and `additionalTerms ()` on `PhloxInvoice`, `PhloxSeller`, `PhloxBuyer`, `PhloxPaymentInstructions` and `PhloxInvoiceLine`: the first occurrence of a term stays in its field, every other value (second contract, invoicing period, delivery, payment means, card, mandate, price allowance, tax registration, ...) is an additional term.
   A custom template shows them with `{{#additional_terms}}{{term | label}}: {{value}}{{/additional_terms}}`, and loses them without it.
   New modifier `label`.
-* New API: `UblInvoiceReader.readInvoice` and `readCreditNote` with an `ErrorList`, the public constructor `UblInvoiceReader ()`, `PhloxSupportingDocument.isEmpty ()`, `PhloxCreditTransfer.isEmpty ()`, `PhloxCreditTransfer.getPaymentMeansCode ()` (filled by all readers), `PhloxReaderHelper`.
+* New API: `UblInvoiceReader.readInvoice` and `readCreditNote` with an `ErrorList`, the public constructor `UblInvoiceReader ()`, `PhloxSupportingDocument.isEmpty ()`, `PhloxCreditTransfer.isEmpty ()`, `PhloxCreditTransfer.getPaymentMeansCode ()` (filled by all readers), `PhloxReaderHelper`, `PhloxSpanNode`, and `AbstractPhloxAstVisitor.visitSpan`, which a visitor of its own must implement.
 * HTML and TEXT share `PhloxLinkHelper.isSafeLink`; `PhloxAttachment.createLogo` and `getImageMimeCodeOrNull` are the shared logo handling.
   An SVG logo now has the right MIME type.
 * `PhloxTemplate.localize` has an overload with the annotation, which is part of the cache key.
@@ -125,6 +131,8 @@ The fix is in ph-pdf-layout 8.4.1.
 * Failures while loading a template have the stage `LOAD`, also a template that JMustache cannot compile.
 * The height of any image can be set in the image title: `![alt](url "height-px:120")`, the same size in HTML and PDF.
   An image title with any other content is now an error.
+* Text colour and text background in a template: `{{color:#rrggbb}}` … `{{endcolor}}` and `{{bg:#rrggbb}}` … `{{endbg}}`, in HTML and PDF, without a theme.
+  See [[Template Language]].
 * New modifier `codespan` for a code span that shows a value as it is: `_` no longer shows as `\_`, and a backtick cannot end the span.
   The default template uses it for BT-84, BT-89 and BT-91.
 * `{{#BG-22}}` on a single object now opens a scope, and is skipped if the BG has no content at all; `{{?BG-22}}` tests the same condition.
@@ -154,19 +162,18 @@ The fix is in ph-pdf-layout 8.4.1.
   What the program watermark uses is documented in [[Watermarking]].
 * PDF: a block that must not be split and is higher than a page no longer makes the whole PDF fail with "Internal error rendering PDF".
   Headings, rows, table rows and `keepTogether` groups are split in that case, one very long word wraps in its table column, and an image is limited to the height of a page.
-* PDF: `{{pagebreak}}` directly in a group at the top level splits the group.
-  In any other nested place it is ignored with a warning.
+* PDF: `{{pagebreak}}` in a group splits the group, also nested stacked groups, and every part keeps the style of its group.
+  In a row, list or block quote it is ignored with a warning.
 * PDF: block styles apply to tables, lists, block quotes, code blocks and `{{row:}}`, the padding and the lines of a style to table rows, and groups pass their font size and bold to their blocks.
   So the amount due of the default template is bold now.
 * PDF: code blocks use the font family when one is set, so PDF/A with `--font` and a fenced block works.
   Courier is only used with the standard fonts.
 * PDF: inline raw HTML is shown as text, as in the other formats.
 * PDF: a template that gives no PDF content at all, for example only an SVG image, fails with a clear `PhloxRuntimeException`.
-* PDF: the writer logs a warning if the standard fonts cannot show the text of an invoice.
 
 **CLI**
 
-* New options `--annotate-bt-ids`, `--date-style`, `--amount-fraction-digits`, `--percent-fraction-digits`, `--negative-style` and `--creation-date-time`.
+* New options `--annotate-bt-ids`, `--date-style`, `--amount-min-fraction-digits`, `--percent-min-fraction-digits`, `--negative-style` and `--creation-date-time`.
 * `--watermark` merges over the watermark of the theme, and `--watermark-opacity` and `--watermark-rotation` work on it on their own; without any watermark they are an error.
 * `-l` with a language other than `en`, `de`, `es`, `fr` and `nl` is an error (new: `DefaultPhloxLabelResolver.isSupportedLocale`), and the `--font` options are an error with `TEXT`.
 * The warnings of the reader go to stderr, and on a failure the errors line by line.
@@ -176,7 +183,7 @@ The fix is in ph-pdf-layout 8.4.1.
 
 **Dependencies**
 
-* Updated to en16931-basics 1.0.4, ph-css 8.3.0 and ph-pdf-layout 8.4.1.
+* Updated to en16931-basics 1.0.4, ph-css 8.3.0 and ph-pdf-layout 8.4.2.
   Spanish and French names of the code lists are used.
 * `pdfcompare`, `commons-cli` and `config` are no longer dependencies of `phlox-pdf` at runtime, so they are not in the CLI JAR any more.
 

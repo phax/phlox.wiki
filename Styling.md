@@ -181,7 +181,7 @@ What the PDF cannot do: there is no inline colour, underline or font size, becau
 
 **Command line:** `--font <file>` (with `--font-bold`, `--font-italic` and `--font-bold-italic`) sets the fonts of HTML **and** PDF in one go; the options win over the theme. The PDF needs a `.ttf` or `.otf` file.
 
-**PDF** is different. The default fonts are the standard fonts of PDF (Helvetica), and they only contain the characters of Western European languages. Every other character, such as the Cyrillic letters of a Bulgarian company name or the Greek letters of an Athens address, is drawn as `?`. The text is lost in the PDF, and nothing reports it. Use a font that contains the characters. The fonts are embedded into the PDF, so it looks the same everywhere, and it gets larger.
+**PDF** is different. The default fonts are the standard fonts of PDF (Helvetica), and they only contain the characters of Western European languages. Every other character, such as the Cyrillic letters of a Bulgarian company name or the Greek letters of an Athens address, is drawn as `?`. The text is lost in the PDF. By default a warning in the log names the first such character of a document; `PdfRenderContext.setMissingCodePointCallback` replaces it by your own action, which is called once per font and character, for example to collect the characters or, with an exception, to refuse the PDF. The same holds for a custom font without the character. Use a font that contains the characters. The fonts are embedded into the PDF, so it looks the same everywhere, and it gets larger.
 
 In a theme, name a file for each style (the regular file is required; a style without a file uses the closest style that has one):
 

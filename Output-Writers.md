@@ -80,7 +80,7 @@ Built on `ph-pdf-layout`:
 - A `{{group:}}` whose block style has `keepTogether` (the default `pay` style) moves to the next page instead of being split.
 - All of these are split after all if they are higher than a page (more exactly: than 90 % of the content height), so that one very long value cannot make the whole PDF fail.
 - A `{{pagebreak}}` at the start or at the end of the document is removed in all formats, so a page break in a loop leaves no empty page.
-- `{{pagebreak}}` works at the top level of the template and directly in a group at the top level; such a group is split in two groups of the same style. In any other place (a row, a nested group, a list, a block quote) `ph-pdf-layout` cannot break the page, so it is ignored with a warning.
+- `{{pagebreak}}` works at the top level of the template and in groups, also nested ones; the groups around it are split, each part with the style of its group. In any other place (a row or anything in it, a list, a block quote) `ph-pdf-layout` cannot break the page, so it is ignored with a warning.
 
 **Known limits:**
 

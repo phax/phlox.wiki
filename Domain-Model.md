@@ -461,7 +461,7 @@ The EN 16931 cardinality of a term is 0..1, but the syntax may repeat the elemen
 
 | Member | Meaning |
 |---|---|
-| `getTerm ()` | The key of the label, usually the BT such as `BT-12`, or `additional.taxregistration`, `additional.pricecharge`, `additional.linedocument` |
+| `getTerm ()` | The key of the label, usually the BT such as `BT-12`, or `additional.taxregistration`, `additional.pricecharge`, `additional.linedocument`, `additional.paymentinstructionnote`, `additional.cardnetwork`, `additional.lineallowancechargetotal` |
 | `getValue ()` | `String`, `LocalDate`, `PhloxIdentifier`, `PhloxPostalAddress`, or a `BigDecimal` for an amount in the invoice currency |
 | `getCodeList ()` | The list that names a code, or `null` |
 

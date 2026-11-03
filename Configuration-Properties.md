@@ -61,6 +61,7 @@ Inherits all `AbstractRenderContext` knobs and adds:
 | `setPageSize(PDRectangle)` | `org.apache.pdfbox.pdmodel.common.PDRectangle` | `PDRectangle.A4` | Page size. |
 | `setMargins(MarginSpec)` | `com.helger.pdflayout.spec.MarginSpec` | 20 mm on all sides | Page margins. |
 | `setFontFamily(PdfFontFamily)` | `PdfFontFamily` (regular, bold, italic and bold italic font) | `PdfFontFamily.STANDARD` (Helvetica) | The fonts of the output. The standard fonts only contain the characters of Western European languages; a text in Cyrillic, Greek or another script needs a font with these characters, see [[Styling]]. The three fonts below switch to the new family, so call it first. |
+| `setMissingCodePointCallback(IPLMissingCodePointCallback)` | callback of `ph-pdf-layout` | `null` (a warning in the log for the first character) | Called once per font and character for a character that the font cannot show and that appears as `?`. An exception of the callback ends the rendering. |
 | `setBodyFont(FontSpec)` | `com.helger.pdflayout.spec.FontSpec` | Helvetica 10pt black | Default font for body text. |
 | `setHeaderFont(FontSpec)` | `FontSpec` | Helvetica-Bold 8pt in the muted colour of the palette | Default font for section headings. |
 | `setTableHeaderFont(FontSpec)` | `FontSpec` | Helvetica-Bold 7.5pt in the muted colour of the palette | Font for table column headers (line table, VAT breakdown). |
@@ -93,8 +94,8 @@ Optional fine-tuning of locale-driven formatting. Held by `AbstractRenderContext
 | Setter | Type | Default | Effect |
 |--------|------|---------|--------|
 | `setDateStyle(FormatStyle)` | `FormatStyle` | `FormatStyle.LONG` | Date format of the `date` modifier without argument (e.g. `MEDIUM` = `Mar 14, 2025` / `14.03.2025`). |
-| `setAmountFractionDigits(Integer)` | `Integer` | `null` (use currency default) | Minimum number of decimal places (an amount that has more shows them, nothing is rounded) for amounts. |
-| `setPercentFractionDigits(int)` | `int` | `2` | Minimum decimal places for VAT rates and discount percentages; a value that has more shows them. |
+| `setAmountMinFractionDigits(Integer)` | `Integer` | `null` (use currency default) | Minimum number of decimal places (an amount that has more shows them, nothing is rounded) for amounts. |
+| `setPercentMinFractionDigits(int)` | `int` | `2` | Minimum decimal places for VAT rates and discount percentages; a value that has more shows them. |
 | `setNegativeStyle(ENegativeStyle)` | `ENegativeStyle` | `MINUS_SIGN` | `MINUS_SIGN` (`-1.234,56`) or `PARENTHESES` (`(1.234,56)`). |
 
 ## Reusing a configuration across formats
@@ -165,8 +166,8 @@ The open-source build ships with a small low-opacity attribution in the corner; 
 | `--line-width <characters>` | the theme, else `80` | `TEXT` only: width at which paragraphs are wrapped; `0` means no wrapping. |
 | `--annotate-bt-ids` | off, or the theme | Show the Business Term number after each label, like `Invoice number [BT-1]`. |
 | `--date-style <style>` | the theme, else `LONG` | Style of formatted dates: `SHORT`, `MEDIUM`, `LONG` or `FULL`. |
-| `--amount-fraction-digits <n>` | the theme, else the digits of the currency | Minimum fraction digits of amounts; must not be negative. |
-| `--percent-fraction-digits <n>` | the theme, else `2` | Minimum fraction digits of percentages; must not be negative. |
+| `--amount-min-fraction-digits <n>` | the theme, else the digits of the currency | Minimum fraction digits of amounts; must not be negative. |
+| `--percent-min-fraction-digits <n>` | the theme, else `2` | Minimum fraction digits of percentages; must not be negative. |
 | `--negative-style <style>` | the theme, else `MINUS_SIGN` | Negative amounts: `MINUS_SIGN` or `PARENTHESES`. |
 | `--creation-date-time <value>` | the theme, else the current time | `PDF` only: creation date and time in the metadata, ISO 8601 with offset like `2026-11-01T10:15:30+01:00`. A fixed value makes the output reproducible. |
 | `--pdfa`, `--pdfua`, `--embed-source`, `--embed-attachments`, `--zugferd`, `--zugferd-profile` | off | PDF only, see [[PDF/A and ZUGFeRD|PDF-A]]. |

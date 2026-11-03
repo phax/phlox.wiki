@@ -140,7 +140,7 @@ Because labels were already resolved in stage 0, the only constructs the runtime
 - `{{BT-X | modifier}}` — formatted leaves.
 - `{{#¤SECTION¤ENCODED}}…{{/¤SECTION¤ENCODED}}` — sections: iteration over a list, or the scope of a single object that has content.
 - `{{#¤PRESENT¤ENCODED}}…{{/¤PRESENT¤ENCODED}}` — presence checks emitted by stage 0.
-- `{{class:…}}`, `{{group:…}}`, `{{row:…}}`, `{{end}}`, `{{pagebreak}}` — sentinels.
+- `{{class:…}}`, `{{group:…}}`, `{{row:…}}`, `{{end}}`, `{{pagebreak}}`, `{{color:…}}`, `{{endcolor}}`, `{{bg:…}}`, `{{endbg}}` — sentinels.
 - `logo`, `is_invoice`, `is_credit_note`, `references_present`, `line_extras_present`, `line_allowances_present`, `line_charges_present` — synthesised booleans.
 - `epc_payload` — the text of the EPC QR code.
 - `{{..X}}` — like `X`, but JMustache continues with the enclosing context if the current one has no value. The invoice ends the search, so a value that is missing everywhere stays empty.
@@ -158,6 +158,7 @@ For a placeholder `{{name | modifier:arg}}`:
    - `class:foo` → emit the sentinel `⟦PHLOX:CLASS=foo⟧` (post-pass picks this up).
    - `group:foo`, `row:foo`, `end` → emit the sentinels `⟦PHLOX:GROUP=foo⟧`, `⟦PHLOX:ROW=foo⟧`, `⟦PHLOX:END⟧`.
    - `pagebreak` → emit the sentinel `⟦PHLOX:PAGEBREAK⟧`.
+   - `color:#rrggbb`, `bg:#rrggbb`, `endcolor`, `endbg` → emit `⟦PHLOX:COLOR=rrggbb⟧`, `⟦PHLOX:BG=rrggbb⟧`, `⟦PHLOX:ENDCOLOR⟧`, `⟦PHLOX:ENDBG⟧`. The post-pass turns the inline nodes between them into a `PhloxSpanNode`.
 
    In this page `⟦` and `⟧` both stand for the Unicode noncharacter U+FDD0 (`PhloxInvoiceMustacheContext.SENTINEL_MARKER`), which delimits a sentinel. That character is removed from every invoice value before anything else happens to it, in every modifier path, so invoice data cannot forge a sentinel.
    - `label:…` → `PhloxTemplateException`: labels are replaced in stage 0, so this only happens for a `{{label:…}}` with a modifier.
@@ -318,6 +319,7 @@ Walks the AST and builds an `HCNode` tree. Mapping:
 | `Image` (resolved via image map) | `HCImg` with a data-URI `src`; class `phlox-logo` for `attachment:logo`; `height-px` as an inline style |
 | `PhloxGroupNode` | `HCDiv` with the class of the name; a row also has `phlox-row` |
 | `PhloxPageBreakNode` | `HCDiv` with `style="page-break-after: always"` |
+| `PhloxSpanNode` | `HCSpan` with the `color` or `background-color` style |
 | Text | `HCTextNode` (escapes automatically) |
 | `SoftLineBreak` / `HardLineBreak` | `HCBR` — a line break in the template is a line break in the output |
 | `<br>` (raw inline HTML) | `HCBR` — the only way to break a line inside a table cell. All other raw HTML is emitted as escaped text |
@@ -344,6 +346,7 @@ Walks the AST and builds the content of a `PLPageSet` (page size and margins fro
 | `PhloxGroupNode` | A group: `PLVBox` in a `PLBox`. A row: `PLHBox`, one column per cell group, with the width of `widthPercent` or an equal share of the rest. The block style goes to the box |
 | `HtmlBlock` | `PLText` with the literal text |
 | `PhloxPageBreakNode` | `PLPageBreak` |
+| `PhloxSpanNode` | The markup `{color:#rrggbb}` and `{bg:#rrggbb}…{bg}`. A colour stays until the next one, so the end of a span sets the previous colour again |
 
 ### Inline strategy
 

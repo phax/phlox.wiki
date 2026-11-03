@@ -74,7 +74,7 @@ The same file renders to HTML (semantic `<h1>`, `<h2>`, `<table>`, `<strong>`, `
 |---|---|
 | Inline styling is **CommonMark + GFM** | `**bold**`, `*italic*`, `` `code` ``, `~~strike~~`, `[text](url)` and line breaks work in both media. HTML maps them to elements; the PDF emitter folds them into the markup of `ph-pdf-layout-richtext` (`**`, `*`, `` ` ``, `~~`, `{link[uri]}`), which `PLRichText` wraps and draws. |
 | `commonmark-java` parses block structure (headings, lists, blockquote, fenced code, tables) | Block-level AST is shared; emitters diverge only on the output API call. |
-| CommonMark does **not** define inline colour, underline, font size, or background | These are intentionally absent from the template grammar. Block-level colour comes from a per-block attribute syntax (see "Block attributes"); document-wide colours come from `HtmlRenderContext.setCustomStylesheet(...)` / `PdfRenderContext` font setters. |
+| CommonMark does **not** define inline colour, underline, font size, or background | Text colour and text background are phlox tags (see "Inline colours"), underline and font size are absent from the template grammar. Block-level colour comes from a per-block attribute syntax (see "Block attributes"); document-wide colours come from `HtmlRenderContext.setCustomStylesheet(...)` / `PdfRenderContext` font setters. |
 | Tables can't nest paragraphs of arbitrary block content | GFM tables are single-line cells with inline-only content — matches what `PLTable` supports natively. |
 | Templates must not leak BT-empty placeholders | Empty placeholders disappear; `{{?BT-X}}` sections drop whole blocks (see below). |
 
@@ -253,7 +253,7 @@ CommonMark ATX headings (`#`, `##`, `###`) are the section primitive. The render
 - HTML: `<h1>` / `<h2>` / `<h3>` with the configured CSS class prefix.
 - PDF: `PLRichText`, bold 18 pt for level 1, `PdfRenderContext.getHeaderFont()` in capitals for level 2, and the bold body font below that (1 pt larger for level 3).
 
-There is no separate "section" directive; a heading marks a section. For an explicit page break in the PDF output, use the placeholder `{{pagebreak}}`, at the top level or directly in a group at the top level, which is then split in two groups of the same style. In a row, a nested group, a list or a block quote the PDF cannot break the page, so it is ignored with a warning. CommonMark `---` (thematic break) renders as `<hr>` in HTML and as a thin horizontal rule in PDF — it is **not** a page break.
+There is no separate "section" directive; a heading marks a section. For an explicit page break in the PDF output, use the placeholder `{{pagebreak}}`, at the top level or in a group, also a nested one. The groups around it are split, each part with the style of its group. In a row, a list or a block quote the PDF cannot break the page, so it is ignored with a warning. CommonMark `---` (thematic break) renders as `<hr>` in HTML and as a thin horizontal rule in PDF — it is **not** a page break.
 
 ## Tables
 
@@ -290,7 +290,20 @@ Some block-level customizations have no CommonMark equivalent — most obviously
 
 The class needs a CSS rule for HTML and a block style for PDF, as in `{{class:name}}`; neither of them ships a `totals-due`.
 
-No syntax is added for inline colour: if a template truly needs it, the caller can either use a class on the surrounding block, or attach a `HtmlRenderContext.setCustomStylesheet(...)` for the HTML side (the PDF side won't see it).
+## Inline colours
+
+A template can set the colour and the background of text itself, without a theme:
+
+```markdown
+Status: {{color:#cc0000}}**overdue**{{endcolor}}, see {{bg:#ffee00}}the note{{endbg}}.
+```
+
+- `{{color:#rrggbb}}` … `{{endcolor}}` sets the text colour, `{{bg:#rrggbb}}` … `{{endbg}}` the background behind the text. Both in one span are two nested tags.
+- A colour has exactly the form `#rrggbb`; anything else, also `var(--name)` of a theme, fails with a `PhloxTemplateException` of stage `LOAD`.
+- The tags work in paragraphs, headings, list items and table cells, around values and around inline markup, and they can be nested. The end tag must match the last open tag and be in the same inline content: `{{color:#cc0000}}**a{{endcolor}}b**` does not work.
+- A span without an end ends with its block, and an end without a start is ignored, both with a warning. In a code span or an image text the tags have no effect, also with a warning.
+- HTML: `<span style="color:#cc0000">`. PDF: colours of the rich text. Plain text: only the text.
+- For the fill of a whole block use `{{class:name}}` with a block style and a CSS rule.
 
 ## Layout: groups and rows
 
@@ -517,6 +530,8 @@ How each CommonMark / GFM / Mustache construct lands in the three output formats
 | GFM table | `<table class="phlox-table">…</table>` | `PLTable`; the header row is in capitals and repeats on every page; columns share the width in proportion to their longest content | aligned columns, a dashed line under the header; never wrapped |
 | Image `![alt](url)` | `<img src="…" alt="…">` | `PLImage` as a standalone block when it is alone in its paragraph (PNG, JPEG, GIF); an image inside running text is skipped in PDF | `[alt]` |
 | `{{pagebreak}}` | `<div style="page-break-after:always"></div>` | `PLPageBreak` | a line of `-` as wide as the line width |
+| `{{color:#rrggbb}}` … `{{endcolor}}` | `<span style="color:#rrggbb">` | coloured run inside `PLRichText` | the text |
+| `{{bg:#rrggbb}}` … `{{endbg}}` | `<span style="background-color:#rrggbb">` | background behind the run inside `PLRichText` | the text |
 | `{{group:name}}` … `{{end}}` | `<div class="phlox-name">` | `PLVBox` in a `PLBox`, styled with the block style `name` | the content |
 | `{{row:name}}` … `{{end}}` | `<div class="phlox-row phlox-name">`, laid out as a CSS grid | `PLHBox`; one column per cell group | the groups stacked |
 | `{{class:name}}` before a block (or before a table row) | class `phlox-name` on the next block / table row | fill and text colour from `PdfRenderContext.putBlockStyle (name, new PdfBlockStyle (fill, text))`. With several classes (`{{class:a b}}`, or two tags) all styles apply, and a later class wins for what it sets | no effect |
@@ -525,7 +540,7 @@ How each CommonMark / GFM / Mustache construct lands in the three output formats
 
 A direct consequence of "CommonMark is the grammar":
 
-- **No inline colour**, **no inline underline**, **no inline font size**, **no inline background colour** — CommonMark doesn't define them, and we explicitly choose not to add custom inline extensions. Use `{{class:...}}` on the enclosing block, a `setCustomStylesheet(...)` (HTML only), or the body/header font setters (PDF only).
+- **No inline underline**, **no inline font size** — CommonMark doesn't define them. Use `{{class:...}}` on the enclosing block, a `setCustomStylesheet(...)` (HTML only), or the body/header font setters (PDF only).
 - **No nested block content inside table cells** — GFM tables permit inline-only cell content. A multi-paragraph cell isn't expressible. This matches `PLTable`'s capabilities and the EU "Common View" stylesheet conventions for invoices.
 - **No subscript / superscript** — CommonMark has neither. Use Unicode (`m²`, `H₂O`) when needed.
 - **No raw HTML pass-through** — raw HTML in a template is emitted as escaped text in HTML and PDF (and as text in plain text), so templates cannot inject markup. The one exception is `<br>`, which is a line break; it is the only way to break a line inside a table cell.
