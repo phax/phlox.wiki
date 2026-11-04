@@ -1,5 +1,11 @@
 # News and noteworthy
 
+0.6.1 — 2026-11-04
+
+**Functionality**
+
+* `phlox-testfiles` is now published to Maven Central as well.
+
 0.6.0 — 2026-11-03
 
 **Functionality**
