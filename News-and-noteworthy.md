@@ -1,5 +1,13 @@
 # News and noteworthy
 
+0.6.2 — work in progress
+
+**Security**
+
+* A link target that contains invoice data can no longer become a link to anything but an absolute `http://`, `https://` or `mailto:` target, in HTML and in PDF alike.
+  HTML, PDF and text now share `PhloxLinkHelper.isSafeLink`.
+  Relative targets (such as `//host`, `../path` or `#anchor`) are no longer links in HTML, and the PDF no longer follows the JVM-wide scheme list of ph-pdf-layout, so `tel:`, `ftp:` and `ftps:` stay plain text there.
+
 0.6.1 — 2026-11-04
 
 **Functionality**

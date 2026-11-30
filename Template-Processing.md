@@ -311,7 +311,7 @@ Walks the AST and builds an `HCNode` tree. Mapping:
 | `Emphasis` | `HCEM` |
 | `Strikethrough` | `HCS` |
 | `Code` | `HCCode` |
-| `Link(destination=url)` | `HCA` for `http`, `https`, `mailto` and relative targets; any other target only keeps the text |
+| `Link(destination=url)` | `HCA` for absolute `http://`, `https://` and `mailto:` targets (`PhloxLinkHelper.isSafeLink`); any other target, also a relative one, only keeps the text |
 | `BulletList` / `OrderedList` | `HCUL` / `HCOL` (`HCLI` for items) |
 | `BlockQuote` | `HCBlockQuote` |
 | `FencedCodeBlock` / `IndentedCodeBlock` | `HCPre` with nested `HCCode` |
@@ -356,7 +356,7 @@ Walks the AST and builds the content of a `PLPageSet` (page size and margins fro
 | Inline node | Result |
 |---|---|
 | `StrongEmphasis` / `Emphasis` | `**bold**` / `*italic*` (the bold and italic font of the font family of the context, Helvetica by default) |
-| `Link` | `{link[uri]}…{link}` for the schemes `http`, `https`, `mailto`, `tel`, `ftp`, `ftps`; any other target (for example `attachment:BG-24[0]`) stays plain text |
+| `Link` | `{link[uri]}…{link}` for absolute `http://`, `https://` and `mailto:` targets (`PhloxLinkHelper.isSafeLink`, the same check as in HTML); any other target (for example `attachment:BG-24[0]`) stays plain text |
 | `SoftLineBreak` / `HardLineBreak` / `<br>` | A hard line break |
 | `Strikethrough` | `~~strikethrough~~` |
 | `Code` | `` `code` `` — the monospace font (Courier of the standard 14 fonts); with a custom font family the regular font of the family, because the standard fonts lack most scripts and are not embedded |
@@ -385,7 +385,7 @@ Walks the AST and builds plain text. The block handlers add blocks of lines to a
 | `Image` | `[alt text]`; an unresolved `attachment:` or `qrcode:` image is left out |
 | `PhloxGroupNode` | The children, stacked |
 | `StrongEmphasis` / `Emphasis` / `Strikethrough` / `Code` | The text only |
-| `Link` | The text, then ` (destination)` for `http`, `https`, `mailto` (without the `mailto:`) and relative targets unless the text already shows it |
+| `Link` | The text, then ` (destination)` for absolute `http://`, `https://` and `mailto:` targets (without the `mailto:`) unless the text already shows it |
 | `SoftLineBreak` / `HardLineBreak` / `<br>` | A line break |
 
 Block classes (`{{class:name}}`) are ignored.

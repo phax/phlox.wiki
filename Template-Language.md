@@ -556,7 +556,7 @@ How each CommonMark / GFM / Mustache construct lands in the three output formats
 | `*italic*` | `<em>` | italic run inside `PLRichText` | the text, without markers |
 | `~~strike~~` (GFM) | `<s>` | strikethrough run inside `PLRichText` | the text, without markers |
 | `` `code` `` | `<code>` | Courier (standard 14 font) run inside `PLRichText`; with a custom font family the regular text font | the text, without markers |
-| `[text](uri)` | `<a href="uri">text</a>` for `http`, `https`, `mailto` and relative targets (`PhloxLinkHelper`); other targets stay plain text | link inside `PLRichText` for `http`, `https`, `mailto`, `tel`, `ftp`, `ftps`; other targets (e.g. `attachment:…`) stay plain text | `text (uri)` for `http`, `https`, `mailto` and relative targets (just `text` when it already shows the target); other targets stay plain text |
+| `[text](uri)` | `<a href="uri">text</a>` for absolute `http://`, `https://` and `mailto:` targets (`PhloxLinkHelper`); other targets, also relative ones, stay plain text | link inside `PLRichText` for the same targets (`PhloxLinkHelper`); other targets (e.g. `attachment:…`) stay plain text | `text (uri)` for the same targets (just `text` when it already shows the target); other targets stay plain text |
 | `<https://…>` (autolink) | `<a href="…">…</a>` | link, as above | the URL |
 | `- item` (unordered list) | `<ul><li>…</li></ul>` | `PLBulletPointList` with filled dots | `- item`, following lines indented |
 | `1. item` (ordered list) | `<ol><li>…</li></ol>` | `PLBulletPointList`, numbered from the list's start number | `1. item`, numbered from the list's start number |
