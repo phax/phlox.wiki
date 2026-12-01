@@ -2,6 +2,12 @@
 
 0.6.2 — work in progress
 
+**Functionality**
+
+* Added the Docker image `phelger/phlox` of the command line client (`phlox-cli/Dockerfile`, built with `docker/build-all.sh [version]`), always built from the JAR of the GitHub release. The heap follows a memory limit of the container (`-XX:MinRAMPercentage=50 -XX:MaxRAMPercentage=80`).
+  It contains the Liberation fonts, so that PDFBox no longer logs a fallback font warning for Helvetica, Times and Courier.
+  It contains an AOT cache of JDK 25 and the PDFBox font cache, both created when the image is built, so that a run starts about 40% faster.
+
 **Security**
 
 * A link target that contains invoice data can no longer become a link to anything but an absolute `http://`, `https://` or `mailto:` target, in HTML and in PDF alike.
