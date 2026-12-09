@@ -1,6 +1,6 @@
 # News and noteworthy
 
-0.6.2 — work in progress
+0.7.0 — 2026-12-09
 
 **Functionality**
 
