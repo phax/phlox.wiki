@@ -7,6 +7,13 @@
 * Added the Docker image `phelger/phlox` of the command line client (`phlox-cli/Dockerfile`, built with `docker/build-all.sh [version]`), always built from the JAR of the GitHub release. The heap follows a memory limit of the container (`-XX:MinRAMPercentage=50 -XX:MaxRAMPercentage=80`).
   It contains the Liberation fonts, so that PDFBox no longer logs a fallback font warning for Helvetica, Times and Courier.
   It contains an AOT cache of JDK 25 and the PDFBox font cache, both created when the image is built, so that a run starts about 40% faster.
+* The 26 samples of the ZUGFeRD 2.6 profile EN 16931 are test invoices (`2017/cii/zugferd/2.6/en16931` in `phlox-testfiles`, `MockPhloxTestFiles.getCiiD16BZugferd26Files`), three of them with reference files.
+* A tab in a value of the invoice is shown as a space in the PDF, as in HTML, instead of `?`.
+* A ZUGFeRD / Factur-X PDF is no longer created if an attached document (`--embed-attachments`) has a format that Factur-X does not permit (only PDF, TXT, GIF, TIFF, JPG, CSV, XML, JSON, XLS, XLSX and ODS), or a MIME type that does not match its content (BR-HYBRID-19 of ZUGFeRD 2.6).
+  `PdfRenderContext.setForceAttachments`, the theme key `pdf.forceAttachments` and `--force-attachments` in the CLI embed it anyway.
+* An attached document named like the invoice XML of any ZUGFeRD generation (`factur-x.xml`, `xrechnung.xml`, `zugferd-invoice.xml`, `ZUGFeRD-invoice.xml`, ignoring case) gets `.orig` before its extension, e.g. `factur-x.orig.xml`, in every PDF.
+* `fx:Version` stays `1.0` for the XRECHNUNG profile, although ZUGFeRD 2.6 asks for the XRechnung version; see the README.
+* The ZUGFeRD / Factur-X PDFs of the tests are checked with kaltblut 1.1.0 against the rules of ZUGFeRD 2.3.2 and of ZUGFeRD 2.6 (Factur-X 1.10, applies from 2027-01-04).
 
 **Security**
 

@@ -176,7 +176,7 @@ The open-source build ships with a small low-opacity attribution in the corner; 
 | `--percent-min-fraction-digits <n>` | the theme, else `2` | Minimum fraction digits of percentages; must not be negative. |
 | `--negative-style <style>` | the theme, else `MINUS_SIGN` | Negative amounts: `MINUS_SIGN` or `PARENTHESES`. |
 | `--creation-date-time <value>` | the theme, else the current time | `PDF` only: creation date and time in the metadata, ISO 8601 with offset like `2026-11-01T10:15:30+01:00`. A fixed value makes the output reproducible. |
-| `--pdfa`, `--pdfua`, `--embed-source`, `--embed-attachments`, `--zugferd`, `--zugferd-profile` | off | PDF only, see [[PDF/A and ZUGFeRD|PDF-A]]. |
+| `--pdfa`, `--pdfua`, `--embed-source`, `--embed-attachments`, `--force-attachments`, `--zugferd`, `--zugferd-profile` | off | PDF only, see [[PDF/A and ZUGFeRD|PDF-A]]. |
 | `-h`, `--help`, `-V`, `--version` | | Show the help or the version. |
 
 The warnings of the reader go to stderr, and so does each error if the input cannot be parsed. Control characters in them are replaced and the length is capped, because they can contain values of the invoice. A warning does not change the exit code.

@@ -81,6 +81,7 @@ The label resolver is code and cannot be set in a theme.
 | `pdfALevel` | PDF/A level: `2b`, `2u`, `3a`, `3b` or `3u` |
 | `pdfUA` | `true` creates a PDF/UA-1; `false` is the default |
 | `embedAttachments` | `true` embeds the attached documents (BG-24); needs PDF/A-3 (the command line then selects `3b` unless a level is named) |
+| `forceAttachments` | `true` embeds attached documents into a ZUGFeRD / Factur-X PDF even if Factur-X does not permit them (see [[PDF/A and ZUGFeRD|PDF-A]]); `false` is the default |
 | `documentCreationDateTime` | creation date and time in the metadata, ISO 8601 with offset, like `2026-11-01T10:15:30+01:00` |
 | `blockStyles` | the look of the blocks that the template names with `{{class:name}}`, `{{group:name}}` and `{{row:name}}` (see [[Template Language]]) |
 

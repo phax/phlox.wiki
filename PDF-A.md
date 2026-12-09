@@ -27,6 +27,7 @@ The setters are listed in [[Configuration Properties]].
 | `--pdfua` | PDF/UA-1; alone or with `--pdfa` |
 | `--embed-source` | Embed the input XML with the relationship `Source` |
 | `--embed-attachments` | Embed the attached documents (BG-24) with the relationship `Supplement` |
+| `--force-attachments` | With `--zugferd`: embed attached documents that ZUGFeRD / Factur-X does not permit |
 | `--zugferd` | Create a ZUGFeRD / Factur-X hybrid invoice from a CII invoice |
 | `--zugferd-profile <profile>` | Override the profile derived from BT-24: `MINIMUM`, `'BASIC WL'`, `BASIC`, `'EN 16931'`, `EXTENDED` or `XRECHNUNG` |
 
@@ -76,14 +77,16 @@ The watermark, the page footer with the program attribution, fills, borders, lin
 
 | Aspect | Rule |
 |--------|------|
-| Source | Only CII invoices of EN 16931:2017. ZUGFeRD / Factur-X always embeds CII, also for the XRECHNUNG profile. A UBL invoice or an EN 16931:2026 invoice is rejected; embed it with `ofSource` instead. Since ZUGFeRD 2.3 / Factur-X 1.0.07 the specification uses CII D22B, which has the same namespace as the D16B invoices phlox reads; the XML is embedded unchanged. |
+| Source | Only CII invoices of EN 16931:2017. ZUGFeRD / Factur-X always embeds CII, also for the XRECHNUNG profile. A UBL invoice or an EN 16931:2026 invoice is rejected; embed it with `ofSource` instead. Since ZUGFeRD 2.3 / Factur-X 1.0.07 the specification uses CII D22B, since ZUGFeRD 2.6 / Factur-X 1.10 CII D25A-1; both have the same namespace as the D16B invoices phlox reads, and BT-24 stays EN 16931:2017. The XML is embedded unchanged. |
 | Profile | Derived from BT-24 (`EFacturXConformanceLevel`): `urn:cen.eu:en16931:2017` → EN 16931, `urn:cen.eu:en16931:2017#compliant#urn:factur-x.eu:1p0:basic` → BASIC, `urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended` → EXTENDED, `urn:factur-x.eu:1p0:minimum` → MINIMUM, `urn:factur-x.eu:1p0:basicwl` → BASIC WL, `urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_*` → XRECHNUNG. Any other BT-24 is an error unless the profile is set with `withConformanceLevel` / `--zugferd-profile`. |
 | File name | `factur-x.xml`; `xrechnung.xml` for XRECHNUNG |
 | Relationship | `Alternative` (the only value allowed in Germany); `Data` for MINIMUM and BASIC WL. Overridable with `withRelationship`. |
 | XMP metadata | Namespace `urn:factur-x:pdfa:CrossIndustryDocument:invoice:1p0#`, prefix `fx`: `DocumentType` `INVOICE`, `DocumentFileName`, `Version` `1.0`, `ConformanceLevel`; with the PDF/A extension schema description. |
-| Attachments | `setEmbedAttachments (true)` adds the BG-24 attachments next to the invoice XML. |
+| Attachments | `setEmbedAttachments (true)` adds the BG-24 attachments next to the invoice XML, with the MIME type the invoice declares. An attachment must be PDF, TXT, GIF, TIFF, JPG, CSV, XML, JSON, XLS, XLSX or ODS, and from ZUGFeRD 2.6 its MIME type must match the content (BR-HYBRID-19). phlox detects the format from the content (`EFacturXAttachmentFormat`, the same logic as kaltblut; TXT and CSV cannot be told apart). An attachment that fails, such as a PNG, which EN 16931 allows, stops the creation with a `PhloxRuntimeException`, unless `PdfRenderContext.setForceAttachments (true)` (`--force-attachments`, theme key `pdf.forceAttachments`) embeds it anyway with a warning in the log; the PDF then does not conform to ZUGFeRD / Factur-X. |
+| Reserved file names | An attachment named like the invoice XML of any generation - `factur-x.xml`, `xrechnung.xml`, `zugferd-invoice.xml` (ZUGFeRD 2.0 to 2.2) or `ZUGFeRD-invoice.xml` (1.0), ignoring case - gets `.orig` before its extension, e.g. `factur-x.orig.xml`, so it is never taken for the invoice (BR-HYBRID-16). This applies to every PDF with embedded attachments, also without ZUGFeRD. `factur-xubl.xml` and `factur-xedifact.edi`, reserved for the UBL and EDIFACT representations, keep their names. |
+| `fx:Version` of XRECHNUNG | Always `1.0`. ZUGFeRD 2.6 asks for the XRechnung version (e.g. `3.0`), but BR-HYBRID-09 requires a value of the code list HybridDocumentVersion, which does not contain it yet; see the README. |
 
-The values follow the carrier rules of ZUGFeRD 1.0 to 2.5.2 / Factur-X 1.09.2 as collected in the `kaltblut` project (`docs/comparison.md`).
+The values follow the carrier rules of ZUGFeRD 1.0 to 2.6 / Factur-X 1.10 as collected in the `kaltblut` project (`docs/comparison.md`).
 
 ## What phlox does not do
 
@@ -94,6 +97,6 @@ The values follow the carrier rules of ZUGFeRD 1.0 to 2.5.2 / Factur-X 1.09.2 as
 
 ## Tests
 
-- `PdfInvoiceWriterPdfATest` (`phlox-pdf`) checks the output with veraPDF (through `kaltblut-verapdf`) and the ZUGFeRD carrier rules with `kaltblut-core` (Germany): all master invoices in EN and DE as PDF/A-3a with the source and the attachments embedded, PDF/UA-1 without a failure, Factur-X for EN 16931 and XRechnung, extraction of the embedded XML, and the error cases.
+- `PdfInvoiceWriterPdfATest` (`phlox-pdf`) checks the output with veraPDF (through `kaltblut-verapdf`) and the ZUGFeRD carrier rules with `kaltblut-core` (Germany, with the rules of ZUGFeRD 2.3.2 and of ZUGFeRD 2.6, each with its effective date as reference date): all master invoices in EN and DE as PDF/A-3a with the source and the attachments embedded, PDF/UA-1 without a failure, Factur-X for EN 16931 and XRechnung, extraction of the embedded XML, and the error cases.
 - `EFacturXConformanceLevelTest` checks the BT-24 mapping, `PhloxCliTest` the CLI options.
 - `ph-pdf-layout` has its own veraPDF tests for PDF/A, tagging, PDF/UA, embedded files and XMP extension schemas.
