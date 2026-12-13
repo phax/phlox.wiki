@@ -1,5 +1,10 @@
 # News and noteworthy
 
+0.7.1 — work in progress
+* Requires at least ph-commons 12.9.2
+
+* `CPhloxVersion` now reads the version via `BuildVersionInfo` from ph-commons 12.9.2
+
 0.7.0 — 2026-12-09
 
 **Functionality**
